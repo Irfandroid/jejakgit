@@ -53,7 +53,8 @@ Hash yang boleh dikutip terbatas pada hash yang dikembalikan tool pada turn itu 
 
 Buka `notebooks/jejakgit_colab.ipynb` di Colab → Runtime → Run all.
 Notebook meng-clone repo ini + repo target demo (default `psf/requests`, 300 commit terakhir),
-mengindeks ke `jejakgit.db`, menampilkan statistik dan regret, lalu menawarkan download DB.
+mengindeks ke `jejakgit.db`, menampilkan statistik dan regret, lalu menyimpan DB sesuai `DB_BACKEND`
+(`download`, `drive`, `file`, `catbox`, `litterbox`, `s3`, `gs`, `hf`).
 Ulangi kapan saja: indexing inkremental, commit yang sudah ada dilewati.
 
 > Catatan: notebook meng-clone JejakGit dari GitHub (`JEJAKGIT_URL` di sel konfigurasi) — push dulu perubahan terbaru agar versi ter-clone yang terbaru.
@@ -68,6 +69,25 @@ jejakgit regrets --db jejakgit.db
 ```
 
 Tanpa dependensi runtime di luar Python 3.11+ dan `git` CLI (ekstraksi nilai `git show -M`, bukan PyDriller, agar tidak ada C-extension saat deploy).
+
+### Memindahkan `jejakgit.db`
+
+Runtime Colab hilang saat disconnect. Pilih penyimpanan sesuai kebutuhan:
+
+| Target | Perintah | Butuh | Catatan |
+|---|---|---|---|
+| Unduh | (sel notebook) | — | paling simpel |
+| Google Drive | `jejakgit push drive:jejakgit/jejakgit.db` | akun Google, Colab | persisten, makan kuota Drive |
+| Berkas lokal | `jejakgit push file:/path/jejakgit.db` | — | hanya selama sesi |
+| Catbox | `jejakgit push catbox --public` | — | publik, permanen, ≤200 MB |
+| Litterbox | `jejakgit push litterbox --public` | — | publik, 72 jam, ≤1 GB |
+| S3 / R2 / MinIO | `jejakgit push s3://bucket/key` | `boto3` + kredensial | privasi terkontrol |
+| Google Cloud Storage | `jejakgit push gs://bucket/key` | `google-cloud-storage` | login akun Google |
+| Hugging Face | `jejakgit push hf://user/dataset/db/jejakgit.db` | `HF_TOKEN` | dataset publik |
+
+`jejakgit pull <url|file:path> --db jejakgit.db` mengunduh lalu **memverifikasi** DB (`PRAGMA quick_check`, jumlah commit/regret, SHA-256) sebelum dipakai.
+
+`catbox`/`litterbox` adalah host publik: pesan commit, nama, dan email author ikut terbaca siapa pun. Karena itu wajib `--public`; untuk repo privat pakai `s3`/`hf` privat atau `drive`.
 
 Tes: `python -m unittest discover -s tests -v` (repo sintetis, tanpa jaringan).
 

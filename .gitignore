@@ -14,6 +14,7 @@ venv/
 *.db-shm
 /data/
 /adr/
+/jejakgit-work/
 
 # Env & secrets
 .env

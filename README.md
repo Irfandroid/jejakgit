@@ -4,7 +4,7 @@
 
 JejakGit mengindeks riwayat Git sebuah repositori menjadi satu file SQLite portabel, memperkaya setiap commit menjadi catatan arsitektur terstruktur, lalu menjawab pertanyaan historis dengan sitasi commit hash yang terverifikasi.
 
-> Status: **pre-development**. Konsep dan PRD selesai; pipeline sedang dibangun.
+> Status: **M1 selesai** — ekstraksi Git, skema DB, noise filter, DAG/first-parent, rename tracking, watermark, Regret Detector. Berikutnya M2 (semantic enrichment).
 
 ## Masalah
 
@@ -41,11 +41,35 @@ Hash yang boleh dikutip terbatas pada hash yang dikembalikan tool pada turn itu 
 
 ## Stack
 
-- Python 3.11+, PyDriller, SQLite (`sqlite3` stdlib), NumPy
-- Gemini Flash-Lite untuk enrichment, Gemini Flash untuk Q&A
+- Python 3.11+ stdlib + git CLI, SQLite (`sqlite3` stdlib) — tanpa dependensi runtime (M1)
+- Rencana M2+: Gemini Flash-Lite untuk enrichment, Gemini Flash untuk Q&A
 - Embedding lokal `BAAI/bge-m3`
 - FastAPI + Streamlit
 - Jalan lokal dan di Google Colab, biaya nol
+
+## Cara Jalan
+
+### Google Colab (disarankan untuk demo)
+
+Buka `notebooks/jejakgit_colab.ipynb` di Colab → Runtime → Run all.
+Notebook meng-clone repo ini + repo target demo (default `psf/requests`, 300 commit terakhir),
+mengindeks ke `jejakgit.db`, menampilkan statistik dan regret, lalu menawarkan download DB.
+Ulangi kapan saja: indexing inkremental, commit yang sudah ada dilewati.
+
+> Catatan: notebook meng-clone JejakGit dari GitHub (`JEJAKGIT_URL` di sel konfigurasi) — push dulu perubahan terbaru agar versi ter-clone yang terbaru.
+
+### Lokal
+
+```bash
+pip install -e .            # opsional; tanpa ini pun bisa dari root repo
+jejakgit index <path-repo> --db jejakgit.db --max-commits 300
+jejakgit stats --db jejakgit.db
+jejakgit regrets --db jejakgit.db
+```
+
+Tanpa dependensi runtime di luar Python 3.11+ dan `git` CLI (ekstraksi nilai `git show -M`, bukan PyDriller, agar tidak ada C-extension saat deploy).
+
+Tes: `python -m unittest discover -s tests -v` (repo sintetis, tanpa jaringan).
 
 ## Struktur (rencana)
 

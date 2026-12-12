@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jejakgit"
+version = "0.1.0"
+description = "Arkeolog kode: telusuri jejak commit, ungkap alasan di balik arsitektur."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+jejakgit = "jejakgit.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["jejakgit*"]

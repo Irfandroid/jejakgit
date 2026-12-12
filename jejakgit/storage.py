@@ -46,7 +46,8 @@ def verify_db(path: str | Path) -> dict:
     return {"integrity": integrity, "commits": commits, "regrets": regrets}
 
 
-def _multipart(fields: dict[str, str], file_path: Path) -> tuple[bytes, str]:
+def _multipart(fields: dict[str, str], file_path: Path,
+               field_name: str = "fileToUpload") -> tuple[bytes, str]:
     boundary = "----jejakgit" + uuid.uuid4().hex
     parts: list[bytes] = []
     for name, value in fields.items():
@@ -55,7 +56,7 @@ def _multipart(fields: dict[str, str], file_path: Path) -> tuple[bytes, str]:
             f"{value}\r\n".encode()
         )
     parts.append(
-        f"--{boundary}\r\nContent-Disposition: form-data; name=\"fileToUpload\"; "
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"{field_name}\"; "
         f"filename=\"{file_path.name}\"\r\nContent-Type: application/octet-stream\r\n\r\n".encode()
     )
     parts.append(file_path.read_bytes())

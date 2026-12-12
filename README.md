@@ -87,7 +87,7 @@ Runtime Colab hilang saat disconnect. Pilih penyimpanan sesuai kebutuhan:
 
 `jejakgit pull <url|file:path> --db jejakgit.db` mengunduh lalu **memverifikasi** DB (`PRAGMA quick_check`, jumlah commit/regret, SHA-256) sebelum dipakai.
 
-`catbox`/`litterbox` adalah host publik: pesan commit, nama, dan email author ikut terbaca siapa pun. Karena itu wajib `--public`; untuk repo privat pakai `s3`/`hf` privat atau `drive`.
+`catbox`/`litterbox` adalah host publik: pesan commit, nama, dan email author ikut terbaca siapa pun. Karena itu wajib `--public`; untuk repo privat pakai `s3`/`hf` privat atau `drive`. Keduanya juga menolak IP datacenter, jadi **unggah dari Colab ke catbox/litterbox akan gagal** — dari Colab pakai `drive`/`s3`/`gs`/`hf` atau unduh langsung; `pull` tetap bisa mengambil URL catbox dari dalam Colab.
 
 Tes: `python -m unittest discover -s tests -v` (repo sintetis, tanpa jaringan).
 

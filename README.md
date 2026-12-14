@@ -4,7 +4,7 @@
 
 JejakGit mengindeks riwayat Git sebuah repositori menjadi satu file SQLite portabel, memperkaya setiap commit menjadi catatan arsitektur terstruktur, lalu menjawab pertanyaan historis dengan sitasi commit hash yang terverifikasi.
 
-> Status: **M1 selesai** — ekstraksi Git, skema DB, noise filter, DAG/first-parent, rename tracking, watermark, Regret Detector. Berikutnya M2 (semantic enrichment).
+> Status: **M1 selesai** — ekstraksi Git, skema DB, noise filter, DAG/first-parent, rename tracking, watermark, Regret Detector. **M2 enrichment** dan **M3 RAG Q&A + validator sitasi** sudah jalan dalam bentuk satu putaran (BM25 → LLM → guardrail). Berikutnya: ADR, timeline, router multi-tool.
 
 ## Masalah
 
@@ -64,11 +64,47 @@ Ulangi kapan saja: indexing inkremental, commit yang sudah ada dilewati.
 ```bash
 pip install -e .            # opsional; tanpa ini pun bisa dari root repo
 jejakgit index <path-repo> --db jejakgit.db --max-commits 300
+jejakgit enrich --db jejakgit.db --provider pollinations --batch 3
+jejakgit ask "kenapa Content-Length UTF-8 diperbaiki?" --db jejakgit.db
 jejakgit stats --db jejakgit.db
 jejakgit regrets --db jejakgit.db
 ```
 
 Tanpa dependensi runtime di luar Python 3.11+ dan `git` CLI (ekstraksi nilai `git show -M`, bukan PyDriller, agar tidak ada C-extension saat deploy).
+
+### Perkaya commit (M2)
+
+```bash
+# gratis tanpa key, ~45 detik per batch 3 commit (limit 100 balasan/hari per IP)
+jejakgit enrich --db jejakgit.db --provider pollinations --batch 3
+
+# Gemini (butuh key; kualitas lebih konsisten, kuota gratis per hari)
+export GEMINI_API_KEY=...
+jejakgit enrich --db jejakgit.db --limit 40
+```
+
+Status per commit: `pending` → `enriched` / `failed`; aman diulang. Prompt memuat diff 3.000 karakter dan hanya file non-noise. Endpoint Pollinations menerima data commit (repo publik) ke pihak ketiga — jangan pakai untuk repo privat; gunakan Gemini/Ollama untuk itu.
+
+### Deploy (API + UI)
+
+```bash
+docker compose up --build
+# API  : http://localhost:8000/docs
+# UI   : http://localhost:8501
+# health: curl http://localhost:8000/health
+```
+
+Compose memakai `jejakgit-work/jejakgit.db` sebagai volume read-only. Untuk DB lain:
+`JEJAKGIT_DB=/path/jejakgit.db` saat menjalankan API langsung.
+
+Deploy publik belum dilakukan — butuh akun host. Pilihan yang cocok untuk stack ini:
+
+| Host | Cara | Butuh |
+|---|---|---|
+| Render | Web Service dari Dockerfile, disk untuk DB | akun + repo GitHub |
+| Fly.io | `fly launch` dari Dockerfile, volume `/data` | akun + kartu |
+| VPS | `docker compose up -d` | server + SSH |
+| Hugging Face Spaces | Docker Space | akun HF + token |
 
 ### Memindahkan `jejakgit.db`
 

@@ -1,0 +1,21 @@
+services:
+  api:
+    build: .
+    image: jejakgit:demo
+    environment:
+      JEJAKGIT_DB: /data/jejakgit.db
+    volumes:
+      - ./jejakgit-work:/data:ro
+    ports:
+      - "8000:8000"
+
+  ui:
+    image: jejakgit:demo
+    command: ["streamlit", "run", "ui/dashboard.py", "--server.address", "0.0.0.0",
+              "--server.port", "8501", "--server.headless", "true"]
+    environment:
+      JEJAKGIT_API: http://api:8000
+    ports:
+      - "8501:8501"
+    depends_on:
+      - api

@@ -1,0 +1,9 @@
+.git
+.gitignore
+jejakgit-work
+docs/visuals
+notebooks
+tests
+__pycache__
+*.pyc
+*.db

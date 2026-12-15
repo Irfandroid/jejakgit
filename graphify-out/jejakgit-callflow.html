@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>jejakgit — Complete Call Flow &amp; Architecture Documentation</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<style>
+:root {
+  --bg: #0f172a; --surface: #1e293b; --border: #334155;
+  --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8;
+  --warn: #fbbf24; --err: #f87171; --ok: #34d399;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+.container { max-width: 1200px; margin: 0 auto; padding: 40px 24px; }
+h1 { font-size: 2.4rem; margin-bottom: 8px; background: linear-gradient(135deg, var(--accent), #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+h2 { font-size: 1.7rem; margin: 48px 0 16px; padding-bottom: 8px; border-bottom: 2px solid var(--accent); }
+h3 { font-size: 1.25rem; margin: 32px 0 12px; color: var(--accent); }
+h4 { font-size: 1.05rem; margin: 20px 0 8px; color: var(--warn); }
+p { margin: 8px 0; color: var(--muted); }
+.subtitle { color: var(--muted); font-size: 1.1rem; margin-bottom: 32px; }
+.mermaid { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin: 20px 0; overflow-x: auto; position: relative; }
+.mermaid.is-enhanced { padding: 0; overflow: hidden; min-height: 260px; }
+.mermaid-viewport { padding: 54px 24px 24px; overflow: hidden; cursor: grab; touch-action: none; min-height: 260px; }
+.mermaid-viewport.is-dragging { cursor: grabbing; }
+.mermaid-viewport svg { max-width: none !important; height: auto; transform-origin: 0 0; transition: transform 120ms ease; }
+.mermaid-toolbar { position: absolute; top: 10px; right: 10px; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 6px; background: rgba(15,23,42,0.92); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.28); }
+.mermaid-toolbar button, .mermaid-toolbar .zoom-level { height: 28px; min-width: 32px; border: 1px solid var(--border); border-radius: 6px; background: #1e293b; color: var(--text); font: 600 0.78rem system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; }
+.mermaid-toolbar button { cursor: pointer; }
+.mermaid-toolbar button:hover { border-color: var(--accent); color: var(--accent); }
+.mermaid-toolbar .zoom-level { min-width: 52px; color: var(--muted); background: transparent; }
+.call-table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.92rem; }
+.call-table th { background: #1a2744; color: var(--accent); text-align: left; padding: 10px 14px; border: 1px solid var(--border); }
+.call-table td { padding: 8px 14px; border: 1px solid var(--border); vertical-align: top; }
+.call-table tr:nth-child(even) { background: rgba(255,255,255,0.02); }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
+.tag-async { background: #7c3aed33; color: #a78bfa; }
+.tag-class { background: #05966933; color: var(--ok); }
+.tag-func { background: #2563eb33; color: var(--accent); }
+.tag-cmd { background: #d9770633; color: var(--warn); }
+.tag-endpoint { background: #dc262633; color: var(--err); }
+.tag-hook { background: #db277733; color: #f472b6; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin: 16px 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin: 16px 0; }
+.arrow-chain { font-family: 'Fira Code', monospace; font-size: 0.85rem; color: var(--accent); padding: 10px; background: rgba(56,189,248,0.06); border-radius: 6px; }
+code { font-family: 'Fira Code', 'Cascadia Code', monospace; background: rgba(255,255,255,0.06); padding: 1px 6px; border-radius: 3px; font-size: 0.88em; }
+ul, ol { margin: 8px 0 8px 24px; color: var(--muted); }
+li { margin: 4px 0; }
+a { color: var(--accent); }
+hr { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+.nav { position: sticky; top: 0; background: var(--bg); z-index: 10; padding: 12px 0; border-bottom: 1px solid var(--border); display: flex; gap: 20px; flex-wrap: wrap; font-size: 0.9rem; }
+.nav a { text-decoration: none; }
+.nav a:hover { text-decoration: underline; }
+@media (max-width: 768px) { .container { padding: 16px; } h1 { font-size: 1.8rem; } }
+
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>jejakgit — Complete Call Flow &amp; Architecture Documentation</h1>
+<p class="subtitle">Generated from graphify knowledge graph: 240 nodes, 469 edges, 15 communities. Commit: 8688a0e</p>
+
+<div class="nav">
+    <a href="#overview">Architecture Overview</a>
+    <a href="#cli-skills">CLI &amp; Skill Installers</a>
+    <a href="#serve-api">Serving API</a>
+    <a href="#tests-fixtures">Tests &amp; Fixtures</a>
+    <a href="#cli-py">cli.py</a>
+    <a href="#steps">steps</a>
+    <a href="#jejakgit-init-py">jejakgit/__init__.py</a>
+    <a href="#core-init-py">core/__init__.py</a>
+    <a href="#ingestion-init-py">ingestion/__init__.py</a>
+    <a href="#jejakgit">jejakgit</a>
+</div>
+
+<!-- ====== Architecture Overview ====== -->
+<h2 id="overview">1. Architecture Overview</h2>
+
+<div class="mermaid">
+
+%%{init: {"theme": "dark", "themeVariables": {"fontSize": "15.0px", "fontFamily": "Segoe UI, system-ui, sans-serif", "primaryColor": "#1e293b", "primaryTextColor": "#e2e8f0", "primaryBorderColor": "#38bdf8", "secondaryColor": "#0f172a", "tertiaryColor": "#334155", "lineColor": "#64748b", "textColor": "#e2e8f0"}, "flowchart": {"htmlLabels": true, "curve": "basis", "nodeSpacing": 48, "rankSpacing": 64, "padding": 14, "diagramPadding": 10, "useMaxWidth": true}}}%%
+flowchart LR
+    CLI_SKILLS_9964CBB8("CLI &amp; Skill Installers<br/><small>39 nodes</small>")
+    class CLI_SKILLS_9964CBB8 module;
+    SERVE_API_35EC8E86("Serving API<br/><small>17 nodes</small>")
+    class SERVE_API_35EC8E86 module;
+    TESTS_FIXTURES_B84B1DCC("Tests &amp; Fixtures<br/><small>151 nodes</small>")
+    class TESTS_FIXTURES_B84B1DCC module;
+    CLI_PY_BC226B46("cli.py<br/><small>15 nodes</small>")
+    class CLI_PY_BC226B46 module;
+    STEPS_6578912E("steps<br/><small>13 nodes</small>")
+    class STEPS_6578912E module;
+    JEJAKGIT_INIT_PY_56176960("jejakgit/__init__.py<br/><small>2 nodes</small>")
+    class JEJAKGIT_INIT_PY_56176960 module;
+    CORE_INIT_PY_BE6FB588("core/__init__.py<br/><small>1 nodes</small>")
+    class CORE_INIT_PY_BE6FB588 module;
+    INGESTION_INIT_PY_DCC94AF9("ingestion/__init__.py<br/><small>1 nodes</small>")
+    class INGESTION_INIT_PY_DCC94AF9 module;
+    JEJAKGIT_A503E95D("jejakgit<br/><small>1 nodes</small>")
+    class JEJAKGIT_A503E95D module;
+    CLI_PY_BC226B46 -->|imports x18| TESTS_FIXTURES_B84B1DCC
+    CLI_SKILLS_9964CBB8 -->|imports x14| TESTS_FIXTURES_B84B1DCC
+    TESTS_FIXTURES_B84B1DCC -->|calls x4| CLI_SKILLS_9964CBB8
+    TESTS_FIXTURES_B84B1DCC -->|imports x4| CLI_PY_BC226B46
+    CLI_PY_BC226B46 -->|calls x3| CLI_SKILLS_9964CBB8
+    classDef entry fill:#422006,stroke:#fbbf24,color:#fde68a,stroke-width:1px;
+    classDef api fill:#450a0a,stroke:#f87171,color:#fee2e2,stroke-width:1px;
+    classDef async fill:#2e1065,stroke:#a78bfa,color:#ede9fe,stroke-width:1px;
+    classDef klass fill:#064e3b,stroke:#34d399,color:#d1fae5,stroke-width:1px;
+    classDef ui fill:#831843,stroke:#f472b6,color:#fce7f3,stroke-width:1px;
+    classDef module fill:#172554,stroke:#60a5fa,color:#dbeafe,stroke-width:1px;
+    classDef test fill:#3f3f46,stroke:#a1a1aa,color:#f4f4f5,stroke-width:1px;
+    classDef concept fill:#292524,stroke:#a8a29e,color:#fafaf9,stroke-dasharray:4 3;
+    classDef function fill:#0f172a,stroke:#38bdf8,color:#e0f2fe,stroke-width:1px;
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h4>Architecture Layers</h4>
+    <table style="width:100%;font-size:0.85rem;">
+      <tr><th>Layer</th><th>Nodes</th><th>Communities</th></tr>
+      <tr><td>CLI &amp; Skill Installers</td><td>39</td><td><code>2, 9</code></td></tr><tr><td>Serving API</td><td>17</td><td><code>5, 11</code></td></tr><tr><td>Tests &amp; Fixtures</td><td>151</td><td><code>0, 1, 3, 4, 8</code></td></tr><tr><td>cli.py</td><td>15</td><td><code>6</code></td></tr><tr><td>steps</td><td>13</td><td><code>7</code></td></tr><tr><td>jejakgit/__init__.py</td><td>2</td><td><code>10</code></td></tr><tr><td>core/__init__.py</td><td>1</td><td><code>12</code></td></tr><tr><td>ingestion/__init__.py</td><td>1</td><td><code>13</code></td></tr><tr><td>jejakgit</td><td>1</td><td><code>14</code></td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h4>Core Flow</h4>
+    <div class="arrow-chain">Serving API -&gt; CLI &amp; Skill Installers -&gt; Tests &amp; Fixtures -&gt; cli.py -&gt; steps -&gt; jejakgit/__init__.py -&gt; core/__init__.py</div>
+  </div>
+</div>
+<div class="grid">
+  <div class="card">
+    <h4>Graph Report Highlights</h4>
+    <ul>
+      <li>240 nodes · 469 edges · 15 communities (8 shown, 7 thin omitted)</li>
+      <li>Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 5 edges (avg confidence: 0.85)</li>
+      <li>Token cost: 0 input · 0 output</li>
+      <li>1. `connect()` - 25 edges</li>
+      <li>2. `index_repo()` - 18 edges</li>
+      <li>3. `push_db()` - 17 edges</li>
+    </ul>
+  </div>
+</div>
+<hr>
+<!-- ====== 2. CLI & Skill Installers ====== -->
+<h2 id="cli-skills">2. CLI &amp; Skill Installers</h2>
+<p>CLI &amp; Skill Installers groups implementation around agent, jejakgit, test, tests, mostly in tests/test_agent.py, jejakgit/agent/retrieval.py, jejakgit/agent/validator.py. This section covers 39 nodes and 63 internal edges; the diagram shows only representative relationships to stay readable.</p>
+
+<div class="mermaid">
+%%{init: {"theme": "dark", "themeVariables": {"fontSize": "15.0px", "fontFamily": "Segoe UI, system-ui, sans-serif", "primaryColor": "#1e293b", "primaryTextColor": "#e2e8f0", "primaryBorderColor": "#38bdf8", "secondaryColor": "#0f172a", "tertiaryColor": "#334155", "lineColor": "#64748b", "textColor": "#e2e8f0"}, "flowchart": {"htmlLabels": true, "curve": "basis", "nodeSpacing": 48, "rankSpacing": 64, "padding": 14, "diagramPadding": 10, "useMaxWidth": true}}}%%
+flowchart LR
+    %% Section: CLI &amp; Skill Installers (39 nodes, 63 edges)
+    subgraph cli_skills_tests_test_agent_py_04d1f77b["tests/test_agent.py"]
+        tests_test_agent_55d822e0("test_agent.py")
+        tests_test_agent_testagent_6080669b("TestAgent<br/><small>tests/test_agent.py</small>")
+        tests_test_agent_testagent_test_tools_f3507c23("test_tools()<br/><small>tests/test_agent.py</small>")
+        tests_test_agent_testagent_setup_369a0b38("setUp()<br/><small>tests/test_agent.py</small>")
+        tests_test_agent_testagent_teardown_0860a6f6("tearDown()<br/><small>tests/test_agent.py</small>")
+        tests_test_agent_testagent_test_bm25_ranks_auth_9b46da68("test_bm25_ranks_auth_first()<br/><small>tests/test_agent.py</small>")
+        tests_test_agent_testagent_test_validator_accept_c1d199ed("test_validator_accepts_prefix_and_rejects_unknown()<br/><small>tests/test_agent.py</small>")
+        tests_test_agent_testagent_test_answer_is_ground_63b466ea("test_answer_is_grounded_and_strips_fake_hash()<br/><small>tests/test_agent.py</small>")
+        tests_test_agent_testagent_test_no_evidence_skip_ea267761("test_no_evidence_skips_llm()<br/><small>tests/test_agent.py</small>")
+    end
+    subgraph cli_skills_jejakgit_agent_retrieval_py_3dd07077["jejakgit/agent/retrieval.py"]
+        jejakgit_agent_retrieval_bm25_13d5d219("BM25<br/><small>jejakgit/agent/retrieval.py</small>")
+        jejakgit_agent_retrieval_bm25_init_1bbe5803("__init__()<br/><small>jejakgit/agent/retrieval.py</small>")
+        jejakgit_agent_retrieval_bm25_search_5335c5df("search()<br/><small>jejakgit/agent/retrieval.py</small>")
+        jejakgit_agent_retrieval_search_commits_83852643("search_commits()<br/><small>jejakgit/agent/retrieval.py</small>")
+        jejakgit_agent_retrieval_tokens_279bdd68("tokens()<br/><small>jejakgit/agent/retrieval.py</small>")
+    end
+    subgraph cli_skills_jejakgit_agent_reasoning_py_56c79956["jejakgit/agent/reasoning.py"]
+        jejakgit_agent_reasoning_2820024d("reasoning.py")
+        jejakgit_agent_reasoning_answer_question_f195130f("answer_question()<br/><small>jejakgit/agent/reasoning.py</small>")
+        jejakgit_agent_reasoning_context_53bf60cb("_context()<br/><small>jejakgit/agent/reasoning.py</small>")
+    end
+    jejakgit_agent_validator_validate_c43469bb("validate()<br/><small>jejakgit/agent/validator.py</small>")
+    jejakgit_agent_retrieval_bm25_13d5d219 -->|method| jejakgit_agent_retrieval_bm25_init_1bbe5803
+    jejakgit_agent_retrieval_bm25_13d5d219 -->|method| jejakgit_agent_retrieval_bm25_search_5335c5df
+    tests_test_agent_testagent_6080669b -->|method| tests_test_agent_testagent_setup_369a0b38
+    tests_test_agent_testagent_6080669b -->|method| tests_test_agent_testagent_teardown_0860a6f6
+    tests_test_agent_testagent_6080669b -->|method| tests_test_agent_testagent_test_bm25_ranks_auth_9b46da68
+    tests_test_agent_testagent_6080669b -->|method| tests_test_agent_testagent_test_validator_accept_c1d199ed
+    tests_test_agent_testagent_6080669b -->|method| tests_test_agent_testagent_test_answer_is_ground_63b466ea
+    tests_test_agent_testagent_6080669b -->|method| tests_test_agent_testagent_test_no_evidence_skip_ea267761
+    tests_test_agent_testagent_6080669b -->|method| tests_test_agent_testagent_test_tools_f3507c23
+    jejakgit_agent_reasoning_answer_question_f195130f -->|calls| jejakgit_agent_retrieval_search_commits_83852643
+    jejakgit_agent_reasoning_answer_question_f195130f -->|calls| jejakgit_agent_reasoning_context_53bf60cb
+    jejakgit_agent_reasoning_answer_question_f195130f -->|calls| jejakgit_agent_validator_validate_c43469bb
+    jejakgit_agent_retrieval_bm25_init_1bbe5803 -->|calls| jejakgit_agent_retrieval_tokens_279bdd68
+    jejakgit_agent_retrieval_bm25_search_5335c5df -->|calls| jejakgit_agent_retrieval_tokens_279bdd68
+    jejakgit_agent_retrieval_search_commits_83852643 -->|calls| jejakgit_agent_retrieval_bm25_13d5d219
+    tests_test_agent_testagent_test_answer_is_ground_63b466ea -->|calls| jejakgit_agent_reasoning_answer_question_f195130f
+    tests_test_agent_testagent_test_bm25_ranks_auth_9b46da68 -->|calls| jejakgit_agent_retrieval_search_commits_83852643
+    tests_test_agent_testagent_test_no_evidence_skip_ea267761 -->|calls| jejakgit_agent_reasoning_answer_question_f195130f
+    tests_test_agent_testagent_test_validator_accept_c1d199ed -->|calls| jejakgit_agent_validator_validate_c43469bb
+    jejakgit_agent_reasoning_2820024d -->|imports| jejakgit_agent_retrieval_search_commits_83852643
+    jejakgit_agent_reasoning_2820024d -->|imports| jejakgit_agent_validator_validate_c43469bb
+    tests_test_agent_55d822e0 -->|imports| jejakgit_agent_reasoning_answer_question_f195130f
+    tests_test_agent_55d822e0 -->|imports| jejakgit_agent_retrieval_search_commits_83852643
+    tests_test_agent_55d822e0 -->|imports| jejakgit_agent_validator_validate_c43469bb
+    %% Omitted for readability: 21 nodes, 1 edges
+    class tests_test_agent_55d822e0 test;
+    class tests_test_agent_testagent_6080669b test;
+    class tests_test_agent_testagent_test_tools_f3507c23 test;
+    class tests_test_agent_testagent_setup_369a0b38 test;
+    class tests_test_agent_testagent_teardown_0860a6f6 test;
+    class tests_test_agent_testagent_test_bm25_ranks_auth_9b46da68 test;
+    class tests_test_agent_testagent_test_validator_accept_c1d199ed test;
+    class tests_test_agent_testagent_test_answer_is_ground_63b466ea test;
+    class tests_test_agent_testagent_test_no_evidence_skip_ea267761 test;
+    class jejakgit_agent_retrieval_bm25_13d5d219 klass;
+    class jejakgit_agent_retrieval_bm25_init_1bbe5803 function;
+    class jejakgit_agent_retrieval_bm25_search_5335c5df function;
+    class jejakgit_agent_retrieval_search_commits_83852643 function;
+    class jejakgit_agent_retrieval_tokens_279bdd68 function;
+    class jejakgit_agent_reasoning_2820024d module;
+    class jejakgit_agent_reasoning_answer_question_f195130f function;
+    class jejakgit_agent_reasoning_context_53bf60cb function;
+    class jejakgit_agent_validator_validate_c43469bb function;
+    classDef entry fill:#422006,stroke:#fbbf24,color:#fde68a,stroke-width:1px;
+    classDef api fill:#450a0a,stroke:#f87171,color:#fee2e2,stroke-width:1px;
+    classDef async fill:#2e1065,stroke:#a78bfa,color:#ede9fe,stroke-width:1px;
+    classDef klass fill:#064e3b,stroke:#34d399,color:#d1fae5,stroke-width:1px;
+    classDef ui fill:#831843,stroke:#f472b6,color:#fce7f3,stroke-width:1px;
+    classDef module fill:#172554,stroke:#60a5fa,color:#dbeafe,stroke-width:1px;
+    classDef test fill:#3f3f46,stroke:#a1a1aa,color:#f4f4f5,stroke-width:1px;
+    classDef concept fill:#292524,stroke:#a8a29e,color:#fafaf9,stroke-dasharray:4 3;
+    classDef function fill:#0f172a,stroke:#38bdf8,color:#e0f2fe,stroke-width:1px;
+</div>
+
+<h3>Call Details</h3>
+<table class="call-table">
+<tr>
+  <th style="width:5%">#</th>
+  <th style="width:28%">Node</th>
+  <th style="width:10%">Type</th>
+  <th style="width:17%">Caller</th>
+  <th style="width:20%">Callees</th>
+  <th style="width:20%">Description</th>
+</tr>
+<tr>
+  <td>1</td>
+  <td><code>BM25</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td><span class="tag tag-class">Class</span></td>
+  <td><code>search_commits()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td><code>__init__()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small><br><code>search()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td>BM25 node in jejakgit/agent/retrieval.py.</td>
+</tr>
+<tr>
+  <td>2</td>
+  <td><code>TestAgent</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td>External entry / no inbound edge</td>
+  <td><code>setUp()</code><br><small style="color:var(--muted)">tests/test_agent.py</small><br><code>tearDown()</code><br><small style="color:var(--muted)">tests/test_agent.py</small><br><code>test_answer_is_grounded_and_strips_fake_hash()</code><br><small style="color:var(--muted)">tests/test_agent.py</small><br>+4 more</td>
+  <td>Verifies imports, entry points, or version behavior.</td>
+</tr>
+<tr>
+  <td>3</td>
+  <td><code>answer_question()</code><br><small style="color:var(--muted)">jejakgit/agent/reasoning.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>app.py</code><br><small style="color:var(--muted)">jejakgit/api/app.py</small><br><code>ask()</code><br><small style="color:var(--muted)">jejakgit/api/app.py</small><br><code>cli.py</code><br><small style="color:var(--muted)">jejakgit/cli.py</small><br>+5 more</td>
+  <td><code>_context()</code><br><small style="color:var(--muted)">jejakgit/agent/reasoning.py</small><br><code>pollinations_transport()</code><br><small style="color:var(--muted)">jejakgit/ingestion/enricher.py</small><br><code>search_commits()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small><br>+1 more</td>
+  <td>answer_question() node in jejakgit/agent/reasoning.py.</td>
+</tr>
+<tr>
+  <td>4</td>
+  <td><code>_context()</code><br><small style="color:var(--muted)">jejakgit/agent/reasoning.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>answer_question()</code><br><small style="color:var(--muted)">jejakgit/agent/reasoning.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>_context() node in jejakgit/agent/reasoning.py.</td>
+</tr>
+<tr>
+  <td>5</td>
+  <td><code>.__init__()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>BM25</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td><code>tokens()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td>.__init__() node in jejakgit/agent/retrieval.py.</td>
+</tr>
+<tr>
+  <td>6</td>
+  <td><code>.search()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>BM25</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td><code>tokens()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td>.search() node in jejakgit/agent/retrieval.py.</td>
+</tr>
+<tr>
+  <td>7</td>
+  <td><code>commit_detail()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>test_agent.py</code><br><small style="color:var(--muted)">tests/test_agent.py</small><br><code>test_tools()</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>commit_detail() node in jejakgit/agent/retrieval.py.</td>
+</tr>
+<tr>
+  <td>8</td>
+  <td><code>_docs()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>search_commits()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>_docs() node in jejakgit/agent/retrieval.py.</td>
+</tr>
+<tr>
+  <td>9</td>
+  <td><code>file_timeline()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>test_agent.py</code><br><small style="color:var(--muted)">tests/test_agent.py</small><br><code>test_tools()</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>file_timeline() node in jejakgit/agent/retrieval.py.</td>
+</tr>
+<tr>
+  <td>10</td>
+  <td><code>search_commits()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>answer_question()</code><br><small style="color:var(--muted)">jejakgit/agent/reasoning.py</small><br><code>reasoning.py</code><br><small style="color:var(--muted)">jejakgit/agent/reasoning.py</small><br><code>test_agent.py</code><br><small style="color:var(--muted)">tests/test_agent.py</small><br>+1 more</td>
+  <td><code>_docs()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small><br><code>BM25</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td>search_commits() node in jejakgit/agent/retrieval.py.</td>
+</tr>
+<tr>
+  <td>11</td>
+  <td><code>tokens()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>__init__()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small><br><code>search()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>tokens() node in jejakgit/agent/retrieval.py.</td>
+</tr>
+<tr>
+  <td>12</td>
+  <td><code>validate()</code><br><small style="color:var(--muted)">jejakgit/agent/validator.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>answer_question()</code><br><small style="color:var(--muted)">jejakgit/agent/reasoning.py</small><br><code>reasoning.py</code><br><small style="color:var(--muted)">jejakgit/agent/reasoning.py</small><br><code>test_agent.py</code><br><small style="color:var(--muted)">tests/test_agent.py</small><br>+1 more</td>
+  <td><code>repl()</code><br><small style="color:var(--muted)">jejakgit/agent/validator.py</small></td>
+  <td>validate() node in jejakgit/agent/validator.py.</td>
+</tr>
+<tr>
+  <td>13</td>
+  <td><code>repl()</code><br><small style="color:var(--muted)">jejakgit/agent/validator.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>validate()</code><br><small style="color:var(--muted)">jejakgit/agent/validator.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>repl() node in jejakgit/agent/validator.py.</td>
+</tr>
+<tr>
+  <td>14</td>
+  <td><code>seed()</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td><code>setUp()</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><code>connect()</code><br><small style="color:var(--muted)">jejakgit/core/db.py</small></td>
+  <td>seed() node in tests/test_agent.py.</td>
+</tr>
+<tr>
+  <td>15</td>
+  <td><code>.setUp()</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td><code>TestAgent</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><code>connect()</code><br><small style="color:var(--muted)">jejakgit/core/db.py</small><br><code>seed()</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td>.setUp() node in tests/test_agent.py.</td>
+</tr>
+<tr>
+  <td>16</td>
+  <td><code>.tearDown()</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td><code>TestAgent</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>.tearDown() node in tests/test_agent.py.</td>
+</tr>
+<tr>
+  <td>17</td>
+  <td><code>.test_answer_is_grounded_and_strips_fake_hash()</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td><code>TestAgent</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><code>answer_question()</code><br><small style="color:var(--muted)">jejakgit/agent/reasoning.py</small><br><code>fake()</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td>Caches analysis results or computes cache keys.</td>
+</tr>
+<tr>
+  <td>18</td>
+  <td><code>fake()</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td><code>test_answer_is_grounded_and_strips_fake_hash()</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>fake() node in tests/test_agent.py.</td>
+</tr>
+<tr>
+  <td>19</td>
+  <td><code>.test_bm25_ranks_auth_first()</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td><code>TestAgent</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><code>search_commits()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td>Verifies imports, entry points, or version behavior.</td>
+</tr>
+<tr>
+  <td>20</td>
+  <td><code>.test_no_evidence_skips_llm()</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td><code>TestAgent</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><code>answer_question()</code><br><small style="color:var(--muted)">jejakgit/agent/reasoning.py</small><br><code>boom()</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td>Verifies imports, entry points, or version behavior.</td>
+</tr>
+<tr>
+  <td>21</td>
+  <td><code>boom()</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td><code>test_no_evidence_skips_llm()</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>boom() node in tests/test_agent.py.</td>
+</tr>
+<tr>
+  <td>22</td>
+  <td><code>.test_tools()</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td><code>TestAgent</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><code>commit_detail()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small><br><code>file_timeline()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td>Verifies imports, entry points, or version behavior.</td>
+</tr>
+<tr>
+  <td>23</td>
+  <td><code>.test_validator_accepts_prefix_and_rejects_unknown()</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td><code>TestAgent</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><code>validate()</code><br><small style="color:var(--muted)">jejakgit/agent/validator.py</small></td>
+  <td>Verifies imports, entry points, or version behavior.</td>
+</tr>
+<tr>
+  <td>24</td>
+  <td><code>reasoning.py</code><br><small style="color:var(--muted)">jejakgit/agent/reasoning.py</small></td>
+  <td><span class="tag tag-class">Module</span></td>
+  <td><code>app.py</code><br><small style="color:var(--muted)">jejakgit/api/app.py</small><br><code>cli.py</code><br><small style="color:var(--muted)">jejakgit/cli.py</small><br><code>test_agent.py</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><code>enricher.py</code><br><small style="color:var(--muted)">jejakgit/ingestion/enricher.py</small><br><code>pollinations_transport()</code><br><small style="color:var(--muted)">jejakgit/ingestion/enricher.py</small><br><code>retrieval.py</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small><br>+4 more</td>
+  <td>Module file in jejakgit/agent/reasoning.py.</td>
+</tr>
+<tr>
+  <td>25</td>
+  <td><code>Connection</code><br><small style="color:var(--muted)"></small></td>
+  <td><span class="tag tag-class">Class</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Connection node in project.</td>
+</tr>
+<tr>
+  <td>26</td>
+  <td><code>retrieval.py</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small></td>
+  <td><span class="tag tag-class">Module</span></td>
+  <td><code>reasoning.py</code><br><small style="color:var(--muted)">jejakgit/agent/reasoning.py</small><br><code>test_agent.py</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><code>collections</code><br><code>math</code><br><code>re</code><br>+1 more</td>
+  <td>Module file in jejakgit/agent/retrieval.py.</td>
+</tr>
+<tr>
+  <td>27</td>
+  <td><code>Connection</code><br><small style="color:var(--muted)"></small></td>
+  <td><span class="tag tag-class">Class</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Connection node in project.</td>
+</tr>
+<tr>
+  <td>28</td>
+  <td><code>validator.py</code><br><small style="color:var(--muted)">jejakgit/agent/validator.py</small></td>
+  <td><span class="tag tag-class">Module</span></td>
+  <td><code>reasoning.py</code><br><small style="color:var(--muted)">jejakgit/agent/reasoning.py</small><br><code>test_agent.py</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><code>re</code></td>
+  <td>Module file in jejakgit/agent/validator.py.</td>
+</tr>
+<tr>
+  <td>29</td>
+  <td><code>test_agent.py</code><br><small style="color:var(--muted)">tests/test_agent.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td>External entry / no inbound edge</td>
+  <td><code>answer_question()</code><br><small style="color:var(--muted)">jejakgit/agent/reasoning.py</small><br><code>commit_detail()</code><br><small style="color:var(--muted)">jejakgit/agent/retrieval.py</small><br><code>connect()</code><br><small style="color:var(--muted)">jejakgit/core/db.py</small><br>+10 more</td>
+  <td>Module file in tests/test_agent.py.</td>
+</tr>
+<tr>
+  <td>30</td>
+  <td><code>Path</code><br><small style="color:var(--muted)"></small></td>
+  <td><span class="tag tag-class">Class</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Path node in project.</td>
+</tr>
+</table>
+
+<div class="grid">
+  <div class="card">
+    <h4>Key Files</h4>
+    <table style="width:100%;font-size:0.85rem;">
+      <tr><th>File</th><th>Coverage</th></tr>
+      <tr><td><code>tests/test_agent.py</code></td><td>13 nodes</td></tr>
+<tr><td><code>jejakgit/agent/retrieval.py</code></td><td>10 nodes</td></tr>
+<tr><td><code>jejakgit/agent/validator.py</code></td><td>5 nodes</td></tr>
+<tr><td><code>jejakgit/agent/reasoning.py</code></td><td>4 nodes</td></tr>
+<tr><td><code>jejakgit/agent/__init__.py</code></td><td>2 nodes</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h4>Design Notes</h4>
+    <p>This section comes from graphify community clustering. Relationship summary: calls x14, contains x11, method x9, imports x8. The diagram prioritizes high-confidence calls or usage relationships; the table keeps the broader node inventory.</p>
+  </div>
+</div>
+<hr>
+
+<!-- ====== 3. Serving API ====== -->
+<h2 id="serve-api">3. Serving API</h2>
+<p>Serving API groups implementation around docker, composeyml, api, jejakgit, mostly in docker-compose.yml, jejakgit/api/__init__.py. This section covers 17 nodes and 15 internal edges; the diagram shows only representative relationships to stay readable.</p>
+
+<div class="mermaid">
+%%{init: {"theme": "dark", "themeVariables": {"fontSize": "15.0px", "fontFamily": "Segoe UI, system-ui, sans-serif", "primaryColor": "#1e293b", "primaryTextColor": "#e2e8f0", "primaryBorderColor": "#38bdf8", "secondaryColor": "#0f172a", "tertiaryColor": "#334155", "lineColor": "#64748b", "textColor": "#e2e8f0"}, "flowchart": {"htmlLabels": true, "curve": "basis", "nodeSpacing": 48, "rankSpacing": 64, "padding": 14, "diagramPadding": 10, "useMaxWidth": true}}}%%
+flowchart LR
+    %% Section: Serving API (17 nodes, 15 edges)
+    subgraph serve_api_docker_compose_yml_27f09494["docker-compose.yml"]
+        docker_compose_services_api_65637cb4("api<br/><small>docker-compose.yml</small>")
+        docker_compose_services_ui_e0da81fc("ui<br/><small>docker-compose.yml</small>")
+        docker_compose_services_3e2f8ac7("services<br/><small>docker-compose.yml</small>")
+        docker_compose_b3e2b485("docker-compose.yml")
+        docker_compose_api_environment_ef8a334a("environment<br/><small>docker-compose.yml</small>")
+        docker_compose_ui_environment_a01bc1f0("environment<br/><small>docker-compose.yml</small>")
+        docker_compose_environment_jejakgit_db_d7aa3cff("JEJAKGIT_DB<br/><small>docker-compose.yml</small>")
+        docker_compose_api_build_1358e0a8("build<br/><small>docker-compose.yml</small>")
+        docker_compose_api_image_7306946a("image<br/><small>docker-compose.yml</small>")
+        docker_compose_api_volumes_4ca542d7("volumes<br/><small>docker-compose.yml</small>")
+        docker_compose_api_ports_f95a9185("ports<br/><small>docker-compose.yml</small>")
+        docker_compose_ui_image_e1e3d512("image<br/><small>docker-compose.yml</small>")
+        docker_compose_ui_command_829adcb0("command<br/><small>docker-compose.yml</small>")
+        docker_compose_ui_ports_a4c0e956("ports<br/><small>docker-compose.yml</small>")
+        docker_compose_ui_depends_on_741e8020("depends_on<br/><small>docker-compose.yml</small>")
+        docker_compose_environment_jejakgit_api_8b905a7d("JEJAKGIT_API<br/><small>docker-compose.yml</small>")
+    end
+    jejakgit_api_init_5807c1b2("__init__.py")
+    docker_compose_b3e2b485 -->|contains| docker_compose_services_3e2f8ac7
+    docker_compose_api_environment_ef8a334a -->|contains| docker_compose_environment_jejakgit_db_d7aa3cff
+    docker_compose_services_3e2f8ac7 -->|contains| docker_compose_services_ui_e0da81fc
+    docker_compose_services_3e2f8ac7 -->|contains| docker_compose_services_api_65637cb4
+    docker_compose_services_api_65637cb4 -->|contains| docker_compose_api_build_1358e0a8
+    docker_compose_services_api_65637cb4 -->|contains| docker_compose_api_image_7306946a
+    docker_compose_services_api_65637cb4 -->|contains| docker_compose_api_environment_ef8a334a
+    docker_compose_services_api_65637cb4 -->|contains| docker_compose_api_volumes_4ca542d7
+    docker_compose_services_api_65637cb4 -->|contains| docker_compose_api_ports_f95a9185
+    docker_compose_services_ui_e0da81fc -->|contains| docker_compose_ui_image_e1e3d512
+    docker_compose_services_ui_e0da81fc -->|contains| docker_compose_ui_command_829adcb0
+    docker_compose_services_ui_e0da81fc -->|contains| docker_compose_ui_environment_a01bc1f0
+    docker_compose_services_ui_e0da81fc -->|contains| docker_compose_ui_ports_a4c0e956
+    docker_compose_services_ui_e0da81fc -->|contains| docker_compose_ui_depends_on_741e8020
+    docker_compose_ui_environment_a01bc1f0 -->|contains| docker_compose_environment_jejakgit_api_8b905a7d
+    class docker_compose_services_api_65637cb4 api;
+    class docker_compose_services_ui_e0da81fc function;
+    class docker_compose_services_3e2f8ac7 function;
+    class docker_compose_b3e2b485 function;
+    class docker_compose_api_environment_ef8a334a function;
+    class docker_compose_ui_environment_a01bc1f0 function;
+    class docker_compose_environment_jejakgit_db_d7aa3cff klass;
+    class docker_compose_api_build_1358e0a8 function;
+    class docker_compose_api_image_7306946a function;
+    class docker_compose_api_volumes_4ca542d7 function;
+    class docker_compose_api_ports_f95a9185 function;
+    class docker_compose_ui_image_e1e3d512 function;
+    class docker_compose_ui_command_829adcb0 entry;
+    class docker_compose_ui_ports_a4c0e956 function;
+    class docker_compose_ui_depends_on_741e8020 function;
+    class docker_compose_environment_jejakgit_api_8b905a7d api;
+    class jejakgit_api_init_5807c1b2 api;
+    classDef entry fill:#422006,stroke:#fbbf24,color:#fde68a,stroke-width:1px;
+    classDef api fill:#450a0a,stroke:#f87171,color:#fee2e2,stroke-width:1px;
+    classDef async fill:#2e1065,stroke:#a78bfa,color:#ede9fe,stroke-width:1px;
+    classDef klass fill:#064e3b,stroke:#34d399,color:#d1fae5,stroke-width:1px;
+    classDef ui fill:#831843,stroke:#f472b6,color:#fce7f3,stroke-width:1px;
+    classDef module fill:#172554,stroke:#60a5fa,color:#dbeafe,stroke-width:1px;
+    classDef test fill:#3f3f46,stroke:#a1a1aa,color:#f4f4f5,stroke-width:1px;
+    classDef concept fill:#292524,stroke:#a8a29e,color:#fafaf9,stroke-dasharray:4 3;
+    classDef function fill:#0f172a,stroke:#38bdf8,color:#e0f2fe,stroke-width:1px;
+</div>
+
+<h3>Call Details</h3>
+<table class="call-table">
+<tr>
+  <th style="width:5%">#</th>
+  <th style="width:28%">Node</th>
+  <th style="width:10%">Type</th>
+  <th style="width:17%">Caller</th>
+  <th style="width:20%">Callees</th>
+  <th style="width:20%">Description</th>
+</tr>
+<tr>
+  <td>1</td>
+  <td><code>docker-compose.yml</code><br><small style="color:var(--muted)">docker-compose.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>docker-compose.yml node in docker-compose.yml.</td>
+</tr>
+<tr>
+  <td>2</td>
+  <td><code>build</code><br><small style="color:var(--muted)">docker-compose.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>build node in docker-compose.yml.</td>
+</tr>
+<tr>
+  <td>3</td>
+  <td><code>environment</code><br><small style="color:var(--muted)">docker-compose.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>environment node in docker-compose.yml.</td>
+</tr>
+<tr>
+  <td>4</td>
+  <td><code>image</code><br><small style="color:var(--muted)">docker-compose.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>image node in docker-compose.yml.</td>
+</tr>
+<tr>
+  <td>5</td>
+  <td><code>ports</code><br><small style="color:var(--muted)">docker-compose.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>ports node in docker-compose.yml.</td>
+</tr>
+<tr>
+  <td>6</td>
+  <td><code>volumes</code><br><small style="color:var(--muted)">docker-compose.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>volumes node in docker-compose.yml.</td>
+</tr>
+<tr>
+  <td>7</td>
+  <td><code>JEJAKGIT_API</code><br><small style="color:var(--muted)">docker-compose.yml</small></td>
+  <td><span class="tag tag-endpoint">API</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Turns a local path or remote repository into analysis context.</td>
+</tr>
+<tr>
+  <td>8</td>
+  <td><code>JEJAKGIT_DB</code><br><small style="color:var(--muted)">docker-compose.yml</small></td>
+  <td><span class="tag tag-class">Class</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Turns a local path or remote repository into analysis context.</td>
+</tr>
+<tr>
+  <td>9</td>
+  <td><code>services</code><br><small style="color:var(--muted)">docker-compose.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>services node in docker-compose.yml.</td>
+</tr>
+<tr>
+  <td>10</td>
+  <td><code>api</code><br><small style="color:var(--muted)">docker-compose.yml</small></td>
+  <td><span class="tag tag-endpoint">API</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>api node in docker-compose.yml.</td>
+</tr>
+<tr>
+  <td>11</td>
+  <td><code>ui</code><br><small style="color:var(--muted)">docker-compose.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>ui node in docker-compose.yml.</td>
+</tr>
+<tr>
+  <td>12</td>
+  <td><code>command</code><br><small style="color:var(--muted)">docker-compose.yml</small></td>
+  <td><span class="tag tag-cmd">Entry</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>command node in docker-compose.yml.</td>
+</tr>
+<tr>
+  <td>13</td>
+  <td><code>depends_on</code><br><small style="color:var(--muted)">docker-compose.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>depends_on node in docker-compose.yml.</td>
+</tr>
+<tr>
+  <td>14</td>
+  <td><code>environment</code><br><small style="color:var(--muted)">docker-compose.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>environment node in docker-compose.yml.</td>
+</tr>
+<tr>
+  <td>15</td>
+  <td><code>image</code><br><small style="color:var(--muted)">docker-compose.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>image node in docker-compose.yml.</td>
+</tr>
+<tr>
+  <td>16</td>
+  <td><code>ports</code><br><small style="color:var(--muted)">docker-compose.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>ports node in docker-compose.yml.</td>
+</tr>
+<tr>
+  <td>17</td>
+  <td><code>api/__init__.py</code><br><small style="color:var(--muted)">jejakgit/api/__init__.py</small></td>
+  <td><span class="tag tag-endpoint">API</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Module file in jejakgit/api/__init__.py.</td>
+</tr>
+</table>
+
+<div class="grid">
+  <div class="card">
+    <h4>Key Files</h4>
+    <table style="width:100%;font-size:0.85rem;">
+      <tr><th>File</th><th>Coverage</th></tr>
+      <tr><td><code>docker-compose.yml</code></td><td>16 nodes</td></tr>
+<tr><td><code>jejakgit/api/__init__.py</code></td><td>1 nodes</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h4>Design Notes</h4>
+    <p>This section comes from graphify community clustering. Relationship summary: contains x15. The diagram prioritizes high-confidence calls or usage relationships; the table keeps the broader node inventory.</p>
+  </div>
+</div>
+<hr>
+
+<!-- ====== 4. Tests & Fixtures ====== -->
+<h2 id="tests-fixtures">4. Tests &amp; Fixtures</h2>
+<p>Tests &amp; Fixtures groups implementation around test, jejakgit, tests, ingestion, mostly in tests/test_m1.py, jejakgit/ingestion/enricher.py, jejakgit/storage.py. This section covers 151 nodes and 317 internal edges; the diagram shows only representative relationships to stay readable.</p>
+
+<div class="mermaid">
+%%{init: {"theme": "dark", "themeVariables": {"fontSize": "15.0px", "fontFamily": "Segoe UI, system-ui, sans-serif", "primaryColor": "#1e293b", "primaryTextColor": "#e2e8f0", "primaryBorderColor": "#38bdf8", "secondaryColor": "#0f172a", "tertiaryColor": "#334155", "lineColor": "#64748b", "textColor": "#e2e8f0"}, "flowchart": {"htmlLabels": true, "curve": "basis", "nodeSpacing": 48, "rankSpacing": 64, "padding": 14, "diagramPadding": 10, "useMaxWidth": true}}}%%
+flowchart LR
+    %% Section: Tests &amp; Fixtures (151 nodes, 317 edges)
+    subgraph tests_fixtures_tests_test_enricher_py_b6b6033f["tests/test_enricher.py"]
+        tests_test_enricher_555e75a4("test_enricher.py")
+        tests_test_enricher_testenricher_f932f020("TestEnricher<br/><small>tests/test_enricher.py</small>")
+        tests_test_enricher_testenricher_setup_968cedf9("setUp()<br/><small>tests/test_enricher.py</small>")
+        tests_test_enricher_testenricher_teardown_d401f033("tearDown()<br/><small>tests/test_enricher.py</small>")
+        tests_test_enricher_testenricher_test_parse_reje_5820cc5b("test_parse_rejects_bad_risk()<br/><small>tests/test_enricher.py</small>")
+        tests_test_enricher_testenricher_test_enrich_upd_9a6d70bb("test_enrich_updates_row_and_is_idempotent()<br/><small>tests/test_enricher.py</small>")
+        tests_test_enricher_testenricher_test_failure_ma_0affbb38("test_failure_marks_failed_and_continues()<br/><small>tests/test_enricher.py</small>")
+        tests_test_enricher_testenricher_test_batch_enri_a3972d5b("test_batch_enrich_and_missing_prefix()<br/><small>tests/test_enricher.py</small>")
+        tests_test_enricher_testenricher_test_parse_batc_a5b0d582("test_parse_batch_strips_fence()<br/><small>tests/test_enricher.py</small>")
+    end
+    subgraph tests_fixtures_tests_test_m1_py_5f0c7111["tests/test_m1.py"]
+        tests_test_m1_40f3b19b("test_m1.py")
+        tests_test_m1_testnumstatpath_518bb45c("TestNumstatPath<br/><small>tests/test_m1.py</small>")
+        tests_test_m1_testnumstatpath_test_expand_d1f243fb("test_expand()<br/><small>tests/test_m1.py</small>")
+    end
+    subgraph tests_fixtures_tests_test_storage_py_87d6328c["tests/test_storage.py"]
+        tests_test_storage_726c2255("test_storage.py")
+        tests_test_storage_testliveanon_a3dac4c8("TestLiveAnon<br/><small>tests/test_storage.py</small>")
+        tests_test_storage_testliveanon_test_catbox_roun_68491406("test_catbox_roundtrip()<br/><small>tests/test_storage.py</small>")
+    end
+    subgraph tests_fixtures_jejakgit_ingestion_git_extractor_7f4a0196["jejakgit/ingestion/git_extractor.py"]
+        jejakgit_ingestion_git_extractor_cca69567("git_extractor.py")
+        jejakgit_ingestion_git_extractor_index_repo_851b84f0("index_repo()<br/><small>jejakgit/ingestion/git_extractor.py</small>")
+    end
+    tests_test_api_8a295473("test_api.py")
+    tests_test_m1_testnumstatpath_518bb45c -->|method| tests_test_m1_testnumstatpath_test_expand_d1f243fb
+    tests_test_enricher_testenricher_f932f020 -->|method| tests_test_enricher_testenricher_setup_968cedf9
+    tests_test_enricher_testenricher_f932f020 -->|method| tests_test_enricher_testenricher_teardown_d401f033
+    tests_test_enricher_testenricher_f932f020 -->|method| tests_test_enricher_testenricher_test_parse_reje_5820cc5b
+    tests_test_enricher_testenricher_f932f020 -->|method| tests_test_enricher_testenricher_test_enrich_upd_9a6d70bb
+    tests_test_enricher_testenricher_f932f020 -->|method| tests_test_enricher_testenricher_test_failure_ma_0affbb38
+    tests_test_enricher_testenricher_f932f020 -->|method| tests_test_enricher_testenricher_test_batch_enri_a3972d5b
+    tests_test_enricher_testenricher_f932f020 -->|method| tests_test_enricher_testenricher_test_parse_batc_a5b0d582
+    tests_test_storage_testliveanon_a3dac4c8 -->|method| tests_test_storage_testliveanon_test_catbox_roun_68491406
+    tests_test_m1_40f3b19b -->|imports| jejakgit_ingestion_git_extractor_index_repo_851b84f0
+    tests_test_m1_40f3b19b -->|imports| jejakgit_ingestion_git_extractor_cca69567
+    %% Omitted for readability: 133 nodes, 0 edges
+    class tests_test_enricher_555e75a4 test;
+    class tests_test_enricher_testenricher_f932f020 test;
+    class tests_test_enricher_testenricher_setup_968cedf9 test;
+    class tests_test_enricher_testenricher_teardown_d401f033 test;
+    class tests_test_enricher_testenricher_test_parse_reje_5820cc5b test;
+    class tests_test_enricher_testenricher_test_enrich_upd_9a6d70bb test;
+    class tests_test_enricher_testenricher_test_failure_ma_0affbb38 test;
+    class tests_test_enricher_testenricher_test_batch_enri_a3972d5b test;
+    class tests_test_enricher_testenricher_test_parse_batc_a5b0d582 test;
+    class tests_test_m1_40f3b19b test;
+    class tests_test_m1_testnumstatpath_518bb45c test;
+    class tests_test_m1_testnumstatpath_test_expand_d1f243fb test;
+    class tests_test_storage_726c2255 test;
+    class tests_test_storage_testliveanon_a3dac4c8 test;
+    class tests_test_storage_testliveanon_test_catbox_roun_68491406 test;
+    class jejakgit_ingestion_git_extractor_cca69567 module;
+    class jejakgit_ingestion_git_extractor_index_repo_851b84f0 function;
+    class tests_test_api_8a295473 test;
+    classDef entry fill:#422006,stroke:#fbbf24,color:#fde68a,stroke-width:1px;
+    classDef api fill:#450a0a,stroke:#f87171,color:#fee2e2,stroke-width:1px;
+    classDef async fill:#2e1065,stroke:#a78bfa,color:#ede9fe,stroke-width:1px;
+    classDef klass fill:#064e3b,stroke:#34d399,color:#d1fae5,stroke-width:1px;
+    classDef ui fill:#831843,stroke:#f472b6,color:#fce7f3,stroke-width:1px;
+    classDef module fill:#172554,stroke:#60a5fa,color:#dbeafe,stroke-width:1px;
+    classDef test fill:#3f3f46,stroke:#a1a1aa,color:#f4f4f5,stroke-width:1px;
+    classDef concept fill:#292524,stroke:#a8a29e,color:#fafaf9,stroke-dasharray:4 3;
+    classDef function fill:#0f172a,stroke:#38bdf8,color:#e0f2fe,stroke-width:1px;
+</div>
+
+<h3>Call Details</h3>
+<table class="call-table">
+<tr>
+  <th style="width:5%">#</th>
+  <th style="width:28%">Node</th>
+  <th style="width:10%">Type</th>
+  <th style="width:17%">Caller</th>
+  <th style="width:20%">Callees</th>
+  <th style="width:20%">Description</th>
+</tr>
+<tr>
+  <td>1</td>
+  <td><code>TestNumstatPath</code><br><small style="color:var(--muted)">tests/test_m1.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td>External entry / no inbound edge</td>
+  <td><code>test_expand()</code><br><small style="color:var(--muted)">tests/test_m1.py</small></td>
+  <td>Verifies imports, entry points, or version behavior.</td>
+</tr>
+<tr>
+  <td>2</td>
+  <td><code>_enrichment_status()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>index_repo()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>_enrichment_status() node in jejakgit/ingestion/git_extractor.py.</td>
+</tr>
+<tr>
+  <td>3</td>
+  <td><code>_expand_numstat_path()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>index_repo()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small><br><code>test_expand()</code><br><small style="color:var(--muted)">tests/test_m1.py</small><br><code>test_m1.py</code><br><small style="color:var(--muted)">tests/test_m1.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>_expand_numstat_path() node in jejakgit/ingestion/git_extractor.py.</td>
+</tr>
+<tr>
+  <td>4</td>
+  <td><code>_first_parent_chain()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>index_repo()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>_first_parent_chain() node in jejakgit/ingestion/git_extractor.py.</td>
+</tr>
+<tr>
+  <td>5</td>
+  <td><code>_git()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>index_repo()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td><code>subprocess</code></td>
+  <td>Turns a local path or remote repository into analysis context.</td>
+</tr>
+<tr>
+  <td>6</td>
+  <td><code>index_repo()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>cli.py</code><br><small style="color:var(--muted)">jejakgit/cli.py</small><br><code>main()</code><br><small style="color:var(--muted)">jejakgit/cli.py</small><br><code>setUpClass()</code><br><small style="color:var(--muted)">tests/test_m1.py</small><br>+2 more</td>
+  <td><code>_enrichment_status()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small><br><code>_expand_numstat_path()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small><br><code>_first_parent_chain()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small><br>+8 more</td>
+  <td>index_repo() node in jejakgit/ingestion/git_extractor.py.</td>
+</tr>
+<tr>
+  <td>7</td>
+  <td><code>_load_canonical_map()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>index_repo()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>_load_canonical_map() node in jejakgit/ingestion/git_extractor.py.</td>
+</tr>
+<tr>
+  <td>8</td>
+  <td><code>_parse_show()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>index_repo()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>_parse_show() node in jejakgit/ingestion/git_extractor.py.</td>
+</tr>
+<tr>
+  <td>9</td>
+  <td><code>is_docs_path()</code><br><small style="color:var(--muted)">jejakgit/ingestion/noise.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>detect_regrets()</code><br><small style="color:var(--muted)">jejakgit/ingestion/regret_engine.py</small><br><code>git_extractor.py</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small><br><code>index_repo()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small><br>+1 more</td>
+  <td>No direct outbound edge</td>
+  <td>is_docs_path() node in jejakgit/ingestion/noise.py.</td>
+</tr>
+<tr>
+  <td>10</td>
+  <td><code>is_noise_path()</code><br><small style="color:var(--muted)">jejakgit/ingestion/noise.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>git_extractor.py</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small><br><code>index_repo()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>is_noise_path() node in jejakgit/ingestion/noise.py.</td>
+</tr>
+<tr>
+  <td>11</td>
+  <td><code>is_test_path()</code><br><small style="color:var(--muted)">jejakgit/ingestion/noise.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>detect_regrets()</code><br><small style="color:var(--muted)">jejakgit/ingestion/regret_engine.py</small><br><code>regret_engine.py</code><br><small style="color:var(--muted)">jejakgit/ingestion/regret_engine.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>Verifies imports, entry points, or version behavior.</td>
+</tr>
+<tr>
+  <td>12</td>
+  <td><code>detect_regrets()</code><br><small style="color:var(--muted)">jejakgit/ingestion/regret_engine.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>git_extractor.py</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small><br><code>index_repo()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td><code>is_docs_path()</code><br><small style="color:var(--muted)">jejakgit/ingestion/noise.py</small><br><code>is_test_path()</code><br><small style="color:var(--muted)">jejakgit/ingestion/noise.py</small></td>
+  <td>detect_regrets() node in jejakgit/ingestion/regret_engine.py.</td>
+</tr>
+<tr>
+  <td>13</td>
+  <td><code>trigger_stats()</code><br><small style="color:var(--muted)">jejakgit/ingestion/regret_engine.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>trigger_stats() node in jejakgit/ingestion/regret_engine.py.</td>
+</tr>
+<tr>
+  <td>14</td>
+  <td><code>commit()</code><br><small style="color:var(--muted)">tests/test_m1.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td><code>setUpClass()</code><br><small style="color:var(--muted)">tests/test_m1.py</small></td>
+  <td><code>git()</code><br><small style="color:var(--muted)">tests/test_m1.py</small></td>
+  <td>commit() node in tests/test_m1.py.</td>
+</tr>
+<tr>
+  <td>15</td>
+  <td><code>git()</code><br><small style="color:var(--muted)">tests/test_m1.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td><code>commit()</code><br><small style="color:var(--muted)">tests/test_m1.py</small><br><code>setUpClass()</code><br><small style="color:var(--muted)">tests/test_m1.py</small></td>
+  <td><code>subprocess</code></td>
+  <td>Turns a local path or remote repository into analysis context.</td>
+</tr>
+<tr>
+  <td>16</td>
+  <td><code>.setUpClass()</code><br><small style="color:var(--muted)">tests/test_m1.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td><code>TestM1</code><br><small style="color:var(--muted)">tests/test_m1.py</small></td>
+  <td><code>commit()</code><br><small style="color:var(--muted)">tests/test_m1.py</small><br><code>connect()</code><br><small style="color:var(--muted)">jejakgit/core/db.py</small><br><code>git()</code><br><small style="color:var(--muted)">tests/test_m1.py</small><br>+2 more</td>
+  <td>.setUpClass() node in tests/test_m1.py.</td>
+</tr>
+<tr>
+  <td>17</td>
+  <td><code>.test_expand()</code><br><small style="color:var(--muted)">tests/test_m1.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td><code>TestNumstatPath</code><br><small style="color:var(--muted)">tests/test_m1.py</small></td>
+  <td><code>_expand_numstat_path()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td>Verifies imports, entry points, or version behavior.</td>
+</tr>
+<tr>
+  <td>18</td>
+  <td><code>write()</code><br><small style="color:var(--muted)">tests/test_m1.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td><code>setUpClass()</code><br><small style="color:var(--muted)">tests/test_m1.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>write() node in tests/test_m1.py.</td>
+</tr>
+<tr>
+  <td>19</td>
+  <td><code>db.py</code><br><small style="color:var(--muted)">jejakgit/core/db.py</small></td>
+  <td><span class="tag tag-class">Module</span></td>
+  <td><code>app.py</code><br><small style="color:var(--muted)">jejakgit/api/app.py</small><br><code>cli.py</code><br><small style="color:var(--muted)">jejakgit/cli.py</small><br><code>enricher.py</code><br><small style="color:var(--muted)">jejakgit/ingestion/enricher.py</small><br>+6 more</td>
+  <td><code>pathlib</code><br><code>sqlite3</code></td>
+  <td>Module file in jejakgit/core/db.py.</td>
+</tr>
+<tr>
+  <td>20</td>
+  <td><code>git_extractor.py</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td><span class="tag tag-class">Module</span></td>
+  <td><code>cli.py</code><br><small style="color:var(--muted)">jejakgit/cli.py</small><br><code>test_m1.py</code><br><small style="color:var(--muted)">tests/test_m1.py</small></td>
+  <td><code>connect()</code><br><small style="color:var(--muted)">jejakgit/core/db.py</small><br><code>db.py</code><br><small style="color:var(--muted)">jejakgit/core/db.py</small><br><code>detect_regrets()</code><br><small style="color:var(--muted)">jejakgit/ingestion/regret_engine.py</small><br>+8 more</td>
+  <td>Module file in jejakgit/ingestion/git_extractor.py.</td>
+</tr>
+<tr>
+  <td>21</td>
+  <td><code>Path</code><br><small style="color:var(--muted)"></small></td>
+  <td><span class="tag tag-class">Class</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Path node in project.</td>
+</tr>
+<tr>
+  <td>22</td>
+  <td><code>noise.py</code><br><small style="color:var(--muted)">jejakgit/ingestion/noise.py</small></td>
+  <td><span class="tag tag-class">Module</span></td>
+  <td><code>git_extractor.py</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small><br><code>regret_engine.py</code><br><small style="color:var(--muted)">jejakgit/ingestion/regret_engine.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>Module file in jejakgit/ingestion/noise.py.</td>
+</tr>
+<tr>
+  <td>23</td>
+  <td><code>regret_engine.py</code><br><small style="color:var(--muted)">jejakgit/ingestion/regret_engine.py</small></td>
+  <td><span class="tag tag-class">Module</span></td>
+  <td><code>git_extractor.py</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td><code>is_docs_path()</code><br><small style="color:var(--muted)">jejakgit/ingestion/noise.py</small><br><code>is_test_path()</code><br><small style="color:var(--muted)">jejakgit/ingestion/noise.py</small><br><code>noise.py</code><br><small style="color:var(--muted)">jejakgit/ingestion/noise.py</small><br>+2 more</td>
+  <td>Module file in jejakgit/ingestion/regret_engine.py.</td>
+</tr>
+<tr>
+  <td>24</td>
+  <td><code>Connection</code><br><small style="color:var(--muted)"></small></td>
+  <td><span class="tag tag-class">Class</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Connection node in project.</td>
+</tr>
+<tr>
+  <td>25</td>
+  <td><code>test_m1.py</code><br><small style="color:var(--muted)">tests/test_m1.py</small></td>
+  <td><span class="tag tag-func">Test</span></td>
+  <td>External entry / no inbound edge</td>
+  <td><code>_expand_numstat_path()</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small><br><code>connect()</code><br><small style="color:var(--muted)">jejakgit/core/db.py</small><br><code>db.py</code><br><small style="color:var(--muted)">jejakgit/core/db.py</small><br>+8 more</td>
+  <td>Module file in tests/test_m1.py.</td>
+</tr>
+<tr>
+  <td>26</td>
+  <td><code>Path</code><br><small style="color:var(--muted)"></small></td>
+  <td><span class="tag tag-class">Class</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Path node in project.</td>
+</tr>
+<tr>
+  <td>27</td>
+  <td><code>SQLite schema for jejakgit.db — one portable file, no C extensions.</code><br><small style="color:var(--muted)">jejakgit/core/db.py</small></td>
+  <td><span class="tag tag-func">Concept</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Design note for SQLite schema for jejakgit.db — one portable file, no C extensions..</td>
+</tr>
+<tr>
+  <td>28</td>
+  <td><code>Git ingestion via the git CLI (PRD F-01). One batch call for metadata + one…</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td><span class="tag tag-func">Concept</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Design note for Git ingestion via the git CLI (PRD F-01). One batch call for metadata + one….</td>
+</tr>
+<tr>
+  <td>29</td>
+  <td><code>PRD prefilter: merge / tiny / noise-docs-only commits never reach the LLM.</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td><span class="tag tag-func">Concept</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Design note for PRD prefilter: merge / tiny / noise-docs-only commits never reach the LLM..</td>
+</tr>
+<tr>
+  <td>30</td>
+  <td><code>src/{old =&gt; new}/x.py&#x27; or &#x27;old.py =&gt; new.py&#x27; -&gt; (old, new).</code><br><small style="color:var(--muted)">jejakgit/ingestion/git_extractor.py</small></td>
+  <td><span class="tag tag-func">Concept</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Design note for src/{old =&gt; new}/x.py&#x27; or &#x27;old.py =&gt; new.py&#x27; -&gt; (old, new)..</td>
+</tr>
+</table>
+
+<div class="grid">
+  <div class="card">
+    <h4>Key Files</h4>
+    <table style="width:100%;font-size:0.85rem;">
+      <tr><th>File</th><th>Coverage</th></tr>
+      <tr><td><code>jejakgit/ingestion/enricher.py</code></td><td>16 nodes</td></tr>
+<tr><td><code>jejakgit/storage.py</code></td><td>16 nodes</td></tr>
+<tr><td><code>tests/test_m1.py</code></td><td>16 nodes</td></tr>
+<tr><td><code>jejakgit/ingestion/git_extractor.py</code></td><td>12 nodes</td></tr>
+<tr><td><code>tests/test_enricher.py</code></td><td>12 nodes</td></tr>
+<tr><td><code>tests/test_storage.py</code></td><td>12 nodes</td></tr>
+<tr><td><code>tests/test_api.py</code></td><td>11 nodes</td></tr>
+<tr><td><code>jejakgit/api/app.py</code></td><td>10 nodes</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h4>Design Notes</h4>
+    <p>This section comes from graphify community clustering. Relationship summary: calls x98, contains x58, imports x51, method x30. The diagram prioritizes high-confidence calls or usage relationships; the table keeps the broader node inventory.</p>
+  </div>
+</div>
+<hr>
+
+<!-- ====== 5. cli.py ====== -->
+<h2 id="cli-py">5. cli.py</h2>
+<p>cli.py groups implementation around jejakgit, clipy, dashboardpy, streamlit, mostly in jejakgit/cli.py, ui/dashboard.py. This section covers 15 nodes and 18 internal edges; the diagram shows only representative relationships to stay readable.</p>
+
+<div class="mermaid">
+%%{init: {"theme": "dark", "themeVariables": {"fontSize": "15.0px", "fontFamily": "Segoe UI, system-ui, sans-serif", "primaryColor": "#1e293b", "primaryTextColor": "#e2e8f0", "primaryBorderColor": "#38bdf8", "secondaryColor": "#0f172a", "tertiaryColor": "#334155", "lineColor": "#64748b", "textColor": "#e2e8f0"}, "flowchart": {"htmlLabels": true, "curve": "basis", "nodeSpacing": 48, "rankSpacing": 64, "padding": 14, "diagramPadding": 10, "useMaxWidth": true}}}%%
+flowchart LR
+    %% Section: cli.py (15 nodes, 18 edges)
+    subgraph cli_py_External_generated_53832eed["External / generated"]
+        argparse_e750ee7c("argparse")
+        httpx_f79177b0("httpx")
+        os_999a3419("os")
+        sys_b4c56ee8("sys")
+        pandas_add564b5("pandas")
+        streamlit_bd3de87d("streamlit")
+        jejakgit_cli_py_connection_492665e2("Connection")
+    end
+    subgraph cli_py_jejakgit_cli_py_6dcd756f["jejakgit/cli.py"]
+        jejakgit_cli_0abb9076("cli.py")
+        jejakgit_cli_main_d653b15e("main()<br/><small>jejakgit/cli.py</small>")
+        jejakgit_cli_open_72f265c9("_open()<br/><small>jejakgit/cli.py</small>")
+        jejakgit_cli_rationale_1_aed2dd5c("CLI: jejakgit index stats regrets.<br/><small>jejakgit/cli.py</small>")
+    end
+    subgraph cli_py_ui_dashboard_py_3622f542["ui/dashboard.py"]
+        ui_dashboard_cbdc86aa("dashboard.py")
+        ui_dashboard_ask_f3609655("ask()<br/><small>ui/dashboard.py</small>")
+        ui_dashboard_get_1c6e161b("get()<br/><small>ui/dashboard.py</small>")
+        ui_dashboard_rationale_1_091c3001("Streamlit dashboard: chat with citation...<br/><small>ui/dashboard.py</small>")
+    end
+    jejakgit_cli_main_d653b15e -->|calls| jejakgit_cli_open_72f265c9
+    jejakgit_cli_main_d653b15e -->|calls| argparse_e750ee7c
+    ui_dashboard_ask_f3609655 -->|calls| httpx_f79177b0
+    ui_dashboard_get_1c6e161b -->|calls| httpx_f79177b0
+    jejakgit_cli_0abb9076 -->|imports| argparse_e750ee7c
+    jejakgit_cli_0abb9076 -->|imports| os_999a3419
+    jejakgit_cli_0abb9076 -->|imports| sys_b4c56ee8
+    ui_dashboard_cbdc86aa -->|imports| os_999a3419
+    ui_dashboard_cbdc86aa -->|imports| httpx_f79177b0
+    ui_dashboard_cbdc86aa -->|imports| pandas_add564b5
+    ui_dashboard_cbdc86aa -->|imports| streamlit_bd3de87d
+    class argparse_e750ee7c function;
+    class httpx_f79177b0 function;
+    class os_999a3419 function;
+    class sys_b4c56ee8 function;
+    class pandas_add564b5 function;
+    class streamlit_bd3de87d async;
+    class jejakgit_cli_py_connection_492665e2 klass;
+    class jejakgit_cli_0abb9076 entry;
+    class jejakgit_cli_main_d653b15e function;
+    class jejakgit_cli_open_72f265c9 function;
+    class jejakgit_cli_rationale_1_aed2dd5c concept;
+    class ui_dashboard_cbdc86aa module;
+    class ui_dashboard_ask_f3609655 function;
+    class ui_dashboard_get_1c6e161b function;
+    class ui_dashboard_rationale_1_091c3001 concept;
+    classDef entry fill:#422006,stroke:#fbbf24,color:#fde68a,stroke-width:1px;
+    classDef api fill:#450a0a,stroke:#f87171,color:#fee2e2,stroke-width:1px;
+    classDef async fill:#2e1065,stroke:#a78bfa,color:#ede9fe,stroke-width:1px;
+    classDef klass fill:#064e3b,stroke:#34d399,color:#d1fae5,stroke-width:1px;
+    classDef ui fill:#831843,stroke:#f472b6,color:#fce7f3,stroke-width:1px;
+    classDef module fill:#172554,stroke:#60a5fa,color:#dbeafe,stroke-width:1px;
+    classDef test fill:#3f3f46,stroke:#a1a1aa,color:#f4f4f5,stroke-width:1px;
+    classDef concept fill:#292524,stroke:#a8a29e,color:#fafaf9,stroke-dasharray:4 3;
+    classDef function fill:#0f172a,stroke:#38bdf8,color:#e0f2fe,stroke-width:1px;
+</div>
+
+<h3>Call Details</h3>
+<table class="call-table">
+<tr>
+  <th style="width:5%">#</th>
+  <th style="width:28%">Node</th>
+  <th style="width:10%">Type</th>
+  <th style="width:17%">Caller</th>
+  <th style="width:20%">Callees</th>
+  <th style="width:20%">Description</th>
+</tr>
+<tr>
+  <td>1</td>
+  <td><code>_open()</code><br><small style="color:var(--muted)">jejakgit/cli.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>main()</code><br><small style="color:var(--muted)">jejakgit/cli.py</small></td>
+  <td><code>connect()</code><br><small style="color:var(--muted)">jejakgit/core/db.py</small></td>
+  <td>_open() node in jejakgit/cli.py.</td>
+</tr>
+<tr>
+  <td>2</td>
+  <td><code>main()</code><br><small style="color:var(--muted)">jejakgit/cli.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td><code>_open()</code><br><small style="color:var(--muted)">jejakgit/cli.py</small><br><code>answer_question()</code><br><small style="color:var(--muted)">jejakgit/agent/reasoning.py</small><br><code>argparse</code><br>+5 more</td>
+  <td>main() node in jejakgit/cli.py.</td>
+</tr>
+<tr>
+  <td>3</td>
+  <td><code>ask()</code><br><small style="color:var(--muted)">ui/dashboard.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td><code>httpx</code></td>
+  <td>ask() node in ui/dashboard.py.</td>
+</tr>
+<tr>
+  <td>4</td>
+  <td><code>get()</code><br><small style="color:var(--muted)">ui/dashboard.py</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td><code>httpx</code></td>
+  <td>get() node in ui/dashboard.py.</td>
+</tr>
+<tr>
+  <td>5</td>
+  <td><code>cli.py</code><br><small style="color:var(--muted)">jejakgit/cli.py</small></td>
+  <td><span class="tag tag-cmd">Entry</span></td>
+  <td>External entry / no inbound edge</td>
+  <td><code>answer_question()</code><br><small style="color:var(--muted)">jejakgit/agent/reasoning.py</small><br><code>argparse</code><br><code>connect()</code><br><small style="color:var(--muted)">jejakgit/core/db.py</small><br>+14 more</td>
+  <td>Module file in jejakgit/cli.py.</td>
+</tr>
+<tr>
+  <td>6</td>
+  <td><code>Connection</code><br><small style="color:var(--muted)"></small></td>
+  <td><span class="tag tag-class">Class</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Connection node in project.</td>
+</tr>
+<tr>
+  <td>7</td>
+  <td><code>dashboard.py</code><br><small style="color:var(--muted)">ui/dashboard.py</small></td>
+  <td><span class="tag tag-class">Module</span></td>
+  <td>External entry / no inbound edge</td>
+  <td><code>httpx</code><br><code>os</code><br><code>pandas</code><br>+1 more</td>
+  <td>Module file in ui/dashboard.py.</td>
+</tr>
+<tr>
+  <td>8</td>
+  <td><code>CLI: `jejakgit index|stats|regrets`.</code><br><small style="color:var(--muted)">jejakgit/cli.py</small></td>
+  <td><span class="tag tag-func">Concept</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Design note for CLI: `jejakgit index|stats|regrets`..</td>
+</tr>
+<tr>
+  <td>9</td>
+  <td><code>Streamlit dashboard: chat with citations, regret list, evolution timeline.</code><br><small style="color:var(--muted)">ui/dashboard.py</small></td>
+  <td><span class="tag tag-func">Concept</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Design note for Streamlit dashboard: chat with citations, regret list, evolution timeline..</td>
+</tr>
+<tr>
+  <td>10</td>
+  <td><code>argparse</code><br><small style="color:var(--muted)"></small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>cli.py</code><br><small style="color:var(--muted)">jejakgit/cli.py</small><br><code>main()</code><br><small style="color:var(--muted)">jejakgit/cli.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>argparse node in project.</td>
+</tr>
+<tr>
+  <td>11</td>
+  <td><code>httpx</code><br><small style="color:var(--muted)"></small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>ask()</code><br><small style="color:var(--muted)">ui/dashboard.py</small><br><code>dashboard.py</code><br><small style="color:var(--muted)">ui/dashboard.py</small><br><code>get()</code><br><small style="color:var(--muted)">ui/dashboard.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>httpx node in project.</td>
+</tr>
+<tr>
+  <td>12</td>
+  <td><code>os</code><br><small style="color:var(--muted)"></small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>app.py</code><br><small style="color:var(--muted)">jejakgit/api/app.py</small><br><code>cli.py</code><br><small style="color:var(--muted)">jejakgit/cli.py</small><br><code>dashboard.py</code><br><small style="color:var(--muted)">ui/dashboard.py</small><br>+3 more</td>
+  <td>No direct outbound edge</td>
+  <td>os node in project.</td>
+</tr>
+<tr>
+  <td>13</td>
+  <td><code>pandas</code><br><small style="color:var(--muted)"></small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>dashboard.py</code><br><small style="color:var(--muted)">ui/dashboard.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>pandas node in project.</td>
+</tr>
+<tr>
+  <td>14</td>
+  <td><code>streamlit</code><br><small style="color:var(--muted)"></small></td>
+  <td><span class="tag tag-async">Async</span></td>
+  <td><code>dashboard.py</code><br><small style="color:var(--muted)">ui/dashboard.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>streamlit node in project.</td>
+</tr>
+<tr>
+  <td>15</td>
+  <td><code>sys</code><br><small style="color:var(--muted)"></small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td><code>cli.py</code><br><small style="color:var(--muted)">jejakgit/cli.py</small></td>
+  <td>No direct outbound edge</td>
+  <td>sys node in project.</td>
+</tr>
+</table>
+
+<div class="grid">
+  <div class="card">
+    <h4>Key Files</h4>
+    <table style="width:100%;font-size:0.85rem;">
+      <tr><th>File</th><th>Coverage</th></tr>
+      <tr><td><code>jejakgit/cli.py</code></td><td>4 nodes</td></tr>
+<tr><td><code>ui/dashboard.py</code></td><td>4 nodes</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h4>Design Notes</h4>
+    <p>This section comes from graphify community clustering. Relationship summary: imports x7, calls x4, contains x4, explains x2. The diagram prioritizes high-confidence calls or usage relationships; the table keeps the broader node inventory.</p>
+  </div>
+</div>
+<hr>
+
+<!-- ====== 6. steps ====== -->
+<h2 id="steps">6. steps</h2>
+<p>steps groups implementation around ciyml, github, workflows, jobs, mostly in .github/workflows/ci.yml. This section covers 13 nodes and 12 internal edges; the diagram shows only representative relationships to stay readable.</p>
+
+<div class="mermaid">
+%%{init: {"theme": "dark", "themeVariables": {"fontSize": "15.0px", "fontFamily": "Segoe UI, system-ui, sans-serif", "primaryColor": "#1e293b", "primaryTextColor": "#e2e8f0", "primaryBorderColor": "#38bdf8", "secondaryColor": "#0f172a", "tertiaryColor": "#334155", "lineColor": "#64748b", "textColor": "#e2e8f0"}, "flowchart": {"htmlLabels": true, "curve": "basis", "nodeSpacing": 48, "rankSpacing": 64, "padding": 14, "diagramPadding": 10, "useMaxWidth": true}}}%%
+flowchart LR
+    %% Section: steps (13 nodes, 12 edges)
+    github_workflows_ci_92e87ad6("ci.yml")
+    github_workflows_ci_test_steps_f6b5b5a0("steps<br/><small>.github/workflows/ci.yml</small>")
+    github_workflows_ci_jobs_test_075c21e0("test<br/><small>.github/workflows/ci.yml</small>")
+    github_workflows_ci_on_088738fe("on<br/><small>.github/workflows/ci.yml</small>")
+    github_workflows_ci_jobs_8033278d("jobs<br/><small>.github/workflows/ci.yml</small>")
+    github_workflows_ci_steps_with_cc9cbfa2("with<br/><small>.github/workflows/ci.yml</small>")
+    github_workflows_ci_name_cadda90f("name<br/><small>.github/workflows/ci.yml</small>")
+    github_workflows_ci_test_runs_on_e66f7cf9("runs-on<br/><small>.github/workflows/ci.yml</small>")
+    github_workflows_ci_on_push_45c41402("push<br/><small>.github/workflows/ci.yml</small>")
+    github_workflows_ci_on_pull_request_fbd85377("pull_request<br/><small>.github/workflows/ci.yml</small>")
+    github_workflows_ci_with_python_version_ff53e31f("python-version<br/><small>.github/workflows/ci.yml</small>")
+    github_workflows_ci_steps_uses_e84abccc("uses<br/><small>.github/workflows/ci.yml</small>")
+    github_workflows_ci_steps_run_d85a849c("run<br/><small>.github/workflows/ci.yml</small>")
+    github_workflows_ci_92e87ad6 -->|contains| github_workflows_ci_name_cadda90f
+    github_workflows_ci_92e87ad6 -->|contains| github_workflows_ci_on_088738fe
+    github_workflows_ci_92e87ad6 -->|contains| github_workflows_ci_jobs_8033278d
+    github_workflows_ci_jobs_8033278d -->|contains| github_workflows_ci_jobs_test_075c21e0
+    github_workflows_ci_jobs_test_075c21e0 -->|contains| github_workflows_ci_test_steps_f6b5b5a0
+    github_workflows_ci_jobs_test_075c21e0 -->|contains| github_workflows_ci_test_runs_on_e66f7cf9
+    github_workflows_ci_on_088738fe -->|contains| github_workflows_ci_on_push_45c41402
+    github_workflows_ci_on_088738fe -->|contains| github_workflows_ci_on_pull_request_fbd85377
+    github_workflows_ci_steps_with_cc9cbfa2 -->|contains| github_workflows_ci_with_python_version_ff53e31f
+    github_workflows_ci_test_steps_f6b5b5a0 -->|contains| github_workflows_ci_steps_uses_e84abccc
+    github_workflows_ci_test_steps_f6b5b5a0 -->|contains| github_workflows_ci_steps_run_d85a849c
+    github_workflows_ci_test_steps_f6b5b5a0 -->|contains| github_workflows_ci_steps_with_cc9cbfa2
+    class github_workflows_ci_92e87ad6 function;
+    class github_workflows_ci_test_steps_f6b5b5a0 function;
+    class github_workflows_ci_jobs_test_075c21e0 function;
+    class github_workflows_ci_on_088738fe function;
+    class github_workflows_ci_jobs_8033278d function;
+    class github_workflows_ci_steps_with_cc9cbfa2 function;
+    class github_workflows_ci_name_cadda90f function;
+    class github_workflows_ci_test_runs_on_e66f7cf9 function;
+    class github_workflows_ci_on_push_45c41402 function;
+    class github_workflows_ci_on_pull_request_fbd85377 function;
+    class github_workflows_ci_with_python_version_ff53e31f function;
+    class github_workflows_ci_steps_uses_e84abccc function;
+    class github_workflows_ci_steps_run_d85a849c function;
+    classDef entry fill:#422006,stroke:#fbbf24,color:#fde68a,stroke-width:1px;
+    classDef api fill:#450a0a,stroke:#f87171,color:#fee2e2,stroke-width:1px;
+    classDef async fill:#2e1065,stroke:#a78bfa,color:#ede9fe,stroke-width:1px;
+    classDef klass fill:#064e3b,stroke:#34d399,color:#d1fae5,stroke-width:1px;
+    classDef ui fill:#831843,stroke:#f472b6,color:#fce7f3,stroke-width:1px;
+    classDef module fill:#172554,stroke:#60a5fa,color:#dbeafe,stroke-width:1px;
+    classDef test fill:#3f3f46,stroke:#a1a1aa,color:#f4f4f5,stroke-width:1px;
+    classDef concept fill:#292524,stroke:#a8a29e,color:#fafaf9,stroke-dasharray:4 3;
+    classDef function fill:#0f172a,stroke:#38bdf8,color:#e0f2fe,stroke-width:1px;
+</div>
+
+<h3>Call Details</h3>
+<table class="call-table">
+<tr>
+  <th style="width:5%">#</th>
+  <th style="width:28%">Node</th>
+  <th style="width:10%">Type</th>
+  <th style="width:17%">Caller</th>
+  <th style="width:20%">Callees</th>
+  <th style="width:20%">Description</th>
+</tr>
+<tr>
+  <td>1</td>
+  <td><code>ci.yml</code><br><small style="color:var(--muted)">.github/workflows/ci.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>ci.yml node in .github/workflows/ci.yml.</td>
+</tr>
+<tr>
+  <td>2</td>
+  <td><code>jobs</code><br><small style="color:var(--muted)">.github/workflows/ci.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>jobs node in .github/workflows/ci.yml.</td>
+</tr>
+<tr>
+  <td>3</td>
+  <td><code>test</code><br><small style="color:var(--muted)">.github/workflows/ci.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Verifies imports, entry points, or version behavior.</td>
+</tr>
+<tr>
+  <td>4</td>
+  <td><code>name</code><br><small style="color:var(--muted)">.github/workflows/ci.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>name node in .github/workflows/ci.yml.</td>
+</tr>
+<tr>
+  <td>5</td>
+  <td><code>on</code><br><small style="color:var(--muted)">.github/workflows/ci.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>on node in .github/workflows/ci.yml.</td>
+</tr>
+<tr>
+  <td>6</td>
+  <td><code>pull_request</code><br><small style="color:var(--muted)">.github/workflows/ci.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>pull_request node in .github/workflows/ci.yml.</td>
+</tr>
+<tr>
+  <td>7</td>
+  <td><code>push</code><br><small style="color:var(--muted)">.github/workflows/ci.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>push node in .github/workflows/ci.yml.</td>
+</tr>
+<tr>
+  <td>8</td>
+  <td><code>run</code><br><small style="color:var(--muted)">.github/workflows/ci.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>run node in .github/workflows/ci.yml.</td>
+</tr>
+<tr>
+  <td>9</td>
+  <td><code>uses</code><br><small style="color:var(--muted)">.github/workflows/ci.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>uses node in .github/workflows/ci.yml.</td>
+</tr>
+<tr>
+  <td>10</td>
+  <td><code>with</code><br><small style="color:var(--muted)">.github/workflows/ci.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>with node in .github/workflows/ci.yml.</td>
+</tr>
+<tr>
+  <td>11</td>
+  <td><code>runs-on</code><br><small style="color:var(--muted)">.github/workflows/ci.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>runs-on node in .github/workflows/ci.yml.</td>
+</tr>
+<tr>
+  <td>12</td>
+  <td><code>steps</code><br><small style="color:var(--muted)">.github/workflows/ci.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>steps node in .github/workflows/ci.yml.</td>
+</tr>
+<tr>
+  <td>13</td>
+  <td><code>python-version</code><br><small style="color:var(--muted)">.github/workflows/ci.yml</small></td>
+  <td><span class="tag tag-func">Function</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>python-version node in .github/workflows/ci.yml.</td>
+</tr>
+</table>
+
+<div class="grid">
+  <div class="card">
+    <h4>Key Files</h4>
+    <table style="width:100%;font-size:0.85rem;">
+      <tr><th>File</th><th>Coverage</th></tr>
+      <tr><td><code>.github/workflows/ci.yml</code></td><td>13 nodes</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h4>Design Notes</h4>
+    <p>This section comes from graphify community clustering. Relationship summary: contains x12. The diagram prioritizes high-confidence calls or usage relationships; the table keeps the broader node inventory.</p>
+  </div>
+</div>
+<hr>
+
+<!-- ====== 7. jejakgit/__init__.py ====== -->
+<h2 id="jejakgit-init-py">7. jejakgit/__init__.py</h2>
+<p>jejakgit/__init__.py groups implementation around jejakgit, arkeolog, kode, berbasis, mostly in jejakgit/__init__.py. This section covers 2 nodes and 1 internal edges; the diagram shows only representative relationships to stay readable.</p>
+
+<div class="mermaid">
+%%{init: {"theme": "dark", "themeVariables": {"fontSize": "15.0px", "fontFamily": "Segoe UI, system-ui, sans-serif", "primaryColor": "#1e293b", "primaryTextColor": "#e2e8f0", "primaryBorderColor": "#38bdf8", "secondaryColor": "#0f172a", "tertiaryColor": "#334155", "lineColor": "#64748b", "textColor": "#e2e8f0"}, "flowchart": {"htmlLabels": true, "curve": "basis", "nodeSpacing": 48, "rankSpacing": 64, "padding": 14, "diagramPadding": 10, "useMaxWidth": true}}}%%
+flowchart LR
+    %% Section: jejakgit/__init__.py (2 nodes, 1 edges)
+    jejakgit_init_rationale_1_5d0e94e7("JejakGit — arkeolog kode berbasis riway...<br/><small>jejakgit/__init__.py</small>")
+    jejakgit_init_11a16ec6("__init__.py")
+    jejakgit_init_rationale_1_5d0e94e7 -->|explains| jejakgit_init_11a16ec6
+    class jejakgit_init_rationale_1_5d0e94e7 concept;
+    class jejakgit_init_11a16ec6 module;
+    classDef entry fill:#422006,stroke:#fbbf24,color:#fde68a,stroke-width:1px;
+    classDef api fill:#450a0a,stroke:#f87171,color:#fee2e2,stroke-width:1px;
+    classDef async fill:#2e1065,stroke:#a78bfa,color:#ede9fe,stroke-width:1px;
+    classDef klass fill:#064e3b,stroke:#34d399,color:#d1fae5,stroke-width:1px;
+    classDef ui fill:#831843,stroke:#f472b6,color:#fce7f3,stroke-width:1px;
+    classDef module fill:#172554,stroke:#60a5fa,color:#dbeafe,stroke-width:1px;
+    classDef test fill:#3f3f46,stroke:#a1a1aa,color:#f4f4f5,stroke-width:1px;
+    classDef concept fill:#292524,stroke:#a8a29e,color:#fafaf9,stroke-dasharray:4 3;
+    classDef function fill:#0f172a,stroke:#38bdf8,color:#e0f2fe,stroke-width:1px;
+</div>
+
+<h3>Call Details</h3>
+<table class="call-table">
+<tr>
+  <th style="width:5%">#</th>
+  <th style="width:28%">Node</th>
+  <th style="width:10%">Type</th>
+  <th style="width:17%">Caller</th>
+  <th style="width:20%">Callees</th>
+  <th style="width:20%">Description</th>
+</tr>
+<tr>
+  <td>1</td>
+  <td><code>jejakgit/__init__.py</code><br><small style="color:var(--muted)">jejakgit/__init__.py</small></td>
+  <td><span class="tag tag-class">Module</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Module file in jejakgit/__init__.py.</td>
+</tr>
+<tr>
+  <td>2</td>
+  <td><code>JejakGit — arkeolog kode berbasis riwayat Git.</code><br><small style="color:var(--muted)">jejakgit/__init__.py</small></td>
+  <td><span class="tag tag-func">Concept</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Design note for JejakGit — arkeolog kode berbasis riwayat Git..</td>
+</tr>
+</table>
+
+<div class="grid">
+  <div class="card">
+    <h4>Key Files</h4>
+    <table style="width:100%;font-size:0.85rem;">
+      <tr><th>File</th><th>Coverage</th></tr>
+      <tr><td><code>jejakgit/__init__.py</code></td><td>2 nodes</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h4>Design Notes</h4>
+    <p>This section comes from graphify community clustering. Relationship summary: explains x1. The diagram prioritizes high-confidence calls or usage relationships; the table keeps the broader node inventory.</p>
+  </div>
+</div>
+<hr>
+
+<!-- ====== 8. core/__init__.py ====== -->
+<h2 id="core-init-py">8. core/__init__.py</h2>
+<p>core/__init__.py groups implementation around jejakgit, mostly in jejakgit/core/__init__.py. This section covers 1 nodes and 0 internal edges; the diagram shows only representative relationships to stay readable.</p>
+
+<div class="mermaid">
+%%{init: {"theme": "dark", "themeVariables": {"fontSize": "15.0px", "fontFamily": "Segoe UI, system-ui, sans-serif", "primaryColor": "#1e293b", "primaryTextColor": "#e2e8f0", "primaryBorderColor": "#38bdf8", "secondaryColor": "#0f172a", "tertiaryColor": "#334155", "lineColor": "#64748b", "textColor": "#e2e8f0"}, "flowchart": {"htmlLabels": true, "curve": "basis", "nodeSpacing": 48, "rankSpacing": 64, "padding": 14, "diagramPadding": 10, "useMaxWidth": true}}}%%
+flowchart LR
+    %% Section: core/__init__.py (1 nodes, 0 edges)
+    jejakgit_core_init_c6ca9a7e("__init__.py")
+    class jejakgit_core_init_c6ca9a7e module;
+    classDef entry fill:#422006,stroke:#fbbf24,color:#fde68a,stroke-width:1px;
+    classDef api fill:#450a0a,stroke:#f87171,color:#fee2e2,stroke-width:1px;
+    classDef async fill:#2e1065,stroke:#a78bfa,color:#ede9fe,stroke-width:1px;
+    classDef klass fill:#064e3b,stroke:#34d399,color:#d1fae5,stroke-width:1px;
+    classDef ui fill:#831843,stroke:#f472b6,color:#fce7f3,stroke-width:1px;
+    classDef module fill:#172554,stroke:#60a5fa,color:#dbeafe,stroke-width:1px;
+    classDef test fill:#3f3f46,stroke:#a1a1aa,color:#f4f4f5,stroke-width:1px;
+    classDef concept fill:#292524,stroke:#a8a29e,color:#fafaf9,stroke-dasharray:4 3;
+    classDef function fill:#0f172a,stroke:#38bdf8,color:#e0f2fe,stroke-width:1px;
+</div>
+
+<h3>Call Details</h3>
+<table class="call-table">
+<tr>
+  <th style="width:5%">#</th>
+  <th style="width:28%">Node</th>
+  <th style="width:10%">Type</th>
+  <th style="width:17%">Caller</th>
+  <th style="width:20%">Callees</th>
+  <th style="width:20%">Description</th>
+</tr>
+<tr>
+  <td>1</td>
+  <td><code>core/__init__.py</code><br><small style="color:var(--muted)">jejakgit/core/__init__.py</small></td>
+  <td><span class="tag tag-class">Module</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Module file in jejakgit/core/__init__.py.</td>
+</tr>
+</table>
+
+<div class="grid">
+  <div class="card">
+    <h4>Key Files</h4>
+    <table style="width:100%;font-size:0.85rem;">
+      <tr><th>File</th><th>Coverage</th></tr>
+      <tr><td><code>jejakgit/core/__init__.py</code></td><td>1 nodes</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h4>Design Notes</h4>
+    <p>This section comes from graphify community clustering. Relationship summary: No high-confidence call edges detected. The diagram prioritizes high-confidence calls or usage relationships; the table keeps the broader node inventory.</p>
+  </div>
+</div>
+<hr>
+
+<!-- ====== 9. ingestion/__init__.py ====== -->
+<h2 id="ingestion-init-py">9. ingestion/__init__.py</h2>
+<p>ingestion/__init__.py groups implementation around ingestion, jejakgit, mostly in jejakgit/ingestion/__init__.py. This section covers 1 nodes and 0 internal edges; the diagram shows only representative relationships to stay readable.</p>
+
+<div class="mermaid">
+%%{init: {"theme": "dark", "themeVariables": {"fontSize": "15.0px", "fontFamily": "Segoe UI, system-ui, sans-serif", "primaryColor": "#1e293b", "primaryTextColor": "#e2e8f0", "primaryBorderColor": "#38bdf8", "secondaryColor": "#0f172a", "tertiaryColor": "#334155", "lineColor": "#64748b", "textColor": "#e2e8f0"}, "flowchart": {"htmlLabels": true, "curve": "basis", "nodeSpacing": 48, "rankSpacing": 64, "padding": 14, "diagramPadding": 10, "useMaxWidth": true}}}%%
+flowchart LR
+    %% Section: ingestion/__init__.py (1 nodes, 0 edges)
+    jejakgit_ingestion_init_e175b4ef("__init__.py")
+    class jejakgit_ingestion_init_e175b4ef module;
+    classDef entry fill:#422006,stroke:#fbbf24,color:#fde68a,stroke-width:1px;
+    classDef api fill:#450a0a,stroke:#f87171,color:#fee2e2,stroke-width:1px;
+    classDef async fill:#2e1065,stroke:#a78bfa,color:#ede9fe,stroke-width:1px;
+    classDef klass fill:#064e3b,stroke:#34d399,color:#d1fae5,stroke-width:1px;
+    classDef ui fill:#831843,stroke:#f472b6,color:#fce7f3,stroke-width:1px;
+    classDef module fill:#172554,stroke:#60a5fa,color:#dbeafe,stroke-width:1px;
+    classDef test fill:#3f3f46,stroke:#a1a1aa,color:#f4f4f5,stroke-width:1px;
+    classDef concept fill:#292524,stroke:#a8a29e,color:#fafaf9,stroke-dasharray:4 3;
+    classDef function fill:#0f172a,stroke:#38bdf8,color:#e0f2fe,stroke-width:1px;
+</div>
+
+<h3>Call Details</h3>
+<table class="call-table">
+<tr>
+  <th style="width:5%">#</th>
+  <th style="width:28%">Node</th>
+  <th style="width:10%">Type</th>
+  <th style="width:17%">Caller</th>
+  <th style="width:20%">Callees</th>
+  <th style="width:20%">Description</th>
+</tr>
+<tr>
+  <td>1</td>
+  <td><code>ingestion/__init__.py</code><br><small style="color:var(--muted)">jejakgit/ingestion/__init__.py</small></td>
+  <td><span class="tag tag-class">Module</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Module file in jejakgit/ingestion/__init__.py.</td>
+</tr>
+</table>
+
+<div class="grid">
+  <div class="card">
+    <h4>Key Files</h4>
+    <table style="width:100%;font-size:0.85rem;">
+      <tr><th>File</th><th>Coverage</th></tr>
+      <tr><td><code>jejakgit/ingestion/__init__.py</code></td><td>1 nodes</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h4>Design Notes</h4>
+    <p>This section comes from graphify community clustering. Relationship summary: No high-confidence call edges detected. The diagram prioritizes high-confidence calls or usage relationships; the table keeps the broader node inventory.</p>
+  </div>
+</div>
+<hr>
+
+<!-- ====== 10. jejakgit ====== -->
+<h2 id="jejakgit">10. jejakgit</h2>
+<p>jejakgit groups implementation around jejakgit, pyprojecttoml, mostly in pyproject.toml. This section covers 1 nodes and 0 internal edges; the diagram shows only representative relationships to stay readable.</p>
+
+<div class="mermaid">
+%%{init: {"theme": "dark", "themeVariables": {"fontSize": "15.0px", "fontFamily": "Segoe UI, system-ui, sans-serif", "primaryColor": "#1e293b", "primaryTextColor": "#e2e8f0", "primaryBorderColor": "#38bdf8", "secondaryColor": "#0f172a", "tertiaryColor": "#334155", "lineColor": "#64748b", "textColor": "#e2e8f0"}, "flowchart": {"htmlLabels": true, "curve": "basis", "nodeSpacing": 48, "rankSpacing": 64, "padding": 14, "diagramPadding": 10, "useMaxWidth": true}}}%%
+flowchart LR
+    %% Section: jejakgit (1 nodes, 0 edges)
+    pkg_jejakgit_488014e0("jejakgit<br/><small>pyproject.toml</small>")
+    class pkg_jejakgit_488014e0 module;
+    classDef entry fill:#422006,stroke:#fbbf24,color:#fde68a,stroke-width:1px;
+    classDef api fill:#450a0a,stroke:#f87171,color:#fee2e2,stroke-width:1px;
+    classDef async fill:#2e1065,stroke:#a78bfa,color:#ede9fe,stroke-width:1px;
+    classDef klass fill:#064e3b,stroke:#34d399,color:#d1fae5,stroke-width:1px;
+    classDef ui fill:#831843,stroke:#f472b6,color:#fce7f3,stroke-width:1px;
+    classDef module fill:#172554,stroke:#60a5fa,color:#dbeafe,stroke-width:1px;
+    classDef test fill:#3f3f46,stroke:#a1a1aa,color:#f4f4f5,stroke-width:1px;
+    classDef concept fill:#292524,stroke:#a8a29e,color:#fafaf9,stroke-dasharray:4 3;
+    classDef function fill:#0f172a,stroke:#38bdf8,color:#e0f2fe,stroke-width:1px;
+</div>
+
+<h3>Call Details</h3>
+<table class="call-table">
+<tr>
+  <th style="width:5%">#</th>
+  <th style="width:28%">Node</th>
+  <th style="width:10%">Type</th>
+  <th style="width:17%">Caller</th>
+  <th style="width:20%">Callees</th>
+  <th style="width:20%">Description</th>
+</tr>
+<tr>
+  <td>1</td>
+  <td><code>jejakgit</code><br><small style="color:var(--muted)">pyproject.toml</small></td>
+  <td><span class="tag tag-class">Module</span></td>
+  <td>External entry / no inbound edge</td>
+  <td>No direct outbound edge</td>
+  <td>Turns a local path or remote repository into analysis context.</td>
+</tr>
+</table>
+
+<div class="grid">
+  <div class="card">
+    <h4>Key Files</h4>
+    <table style="width:100%;font-size:0.85rem;">
+      <tr><th>File</th><th>Coverage</th></tr>
+      <tr><td><code>pyproject.toml</code></td><td>1 nodes</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h4>Design Notes</h4>
+    <p>This section comes from graphify community clustering. Relationship summary: No high-confidence call edges detected. The diagram prioritizes high-confidence calls or usage relationships; the table keeps the broader node inventory.</p>
+  </div>
+</div>
+<hr>
+
+<h2 id="stats">Project Statistics</h2>
+
+<div class="grid">
+  <div class="card">
+    <h4>Graph</h4>
+    <table style="width:100%;font-size:0.85rem;">
+      <tr><td>Nodes</td><td>240</td></tr>
+      <tr><td>Edges</td><td>469</td></tr>
+      <tr><td>Hyperedges</td><td>0</td></tr>
+      <tr><td>Communities</td><td>15</td></tr>
+      <tr><td>Documented Sections</td><td>9</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h4>Edge Confidence</h4>
+    <table style="width:100%;font-size:0.85rem;">
+      <tr><td>EXTRACTED</td><td>464</td></tr>
+      <tr><td>INFERRED</td><td>5</td></tr>
+      <tr><td>AMBIGUOUS</td><td>0</td></tr>
+    </table>
+  </div>
+</div>
+
+<div style="text-align:center; padding:40px 0; color: var(--muted); font-size:0.9rem;">
+  <p>jejakgit — Architecture Documentation</p>
+  <p>Generated: 2026-12-15 01:45 UTC · graphify callflow-html</p>
+</div>
+
+</div><!-- .container -->
+
+<script>
+(function () {
+  const mermaidConfig = {
+    startOnLoad: false,
+    theme: 'dark',
+    securityLevel: 'loose',
+    flowchart: { htmlLabels: true, useMaxWidth: true },
+    themeVariables: {
+      primaryColor: '#1e293b',
+      primaryTextColor: '#e2e8f0',
+      primaryBorderColor: '#38bdf8',
+      secondaryColor: '#0f172a',
+      tertiaryColor: '#334155',
+      lineColor: '#64748b',
+      textColor: '#e2e8f0',
+    }
+  };
+
+  mermaid.initialize(mermaidConfig);
+
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  function enhanceMermaidDiagrams() {
+    document.querySelectorAll('.mermaid').forEach((container) => {
+      if (container.dataset.zoomReady === 'true') return;
+      const svg = container.querySelector('svg');
+      if (!svg) return;
+
+      container.dataset.zoomReady = 'true';
+      container.classList.add('is-enhanced');
+
+      const viewport = document.createElement('div');
+      viewport.className = 'mermaid-viewport';
+      svg.parentNode.insertBefore(viewport, svg);
+      viewport.appendChild(svg);
+
+      const toolbar = document.createElement('div');
+      toolbar.className = 'mermaid-toolbar';
+      toolbar.innerHTML = [
+        '<button type="button" data-action="zoom-out" title="Zoom out">-</button>',
+        '<span class="zoom-level" data-role="level">100%</span>',
+        '<button type="button" data-action="zoom-in" title="Zoom in">+</button>',
+        '<button type="button" data-action="fit" title="Fit width">Fit</button>',
+        '<button type="button" data-action="reset" title="Reset view">Reset</button>'
+      ].join('');
+      container.insertBefore(toolbar, viewport);
+
+      const state = { scale: 1, x: 0, y: 0, dragging: false, startX: 0, startY: 0, originX: 0, originY: 0 };
+      const level = toolbar.querySelector('[data-role="level"]');
+
+      function applyTransform() {
+        svg.style.transform = `translate(${state.x}px, ${state.y}px) scale(${state.scale})`;
+        level.textContent = `${Math.round(state.scale * 100)}%`;
+      }
+
+      function zoomBy(delta) {
+        state.scale = clamp(state.scale + delta, 0.25, 3);
+        applyTransform();
+      }
+
+      function reset() {
+        state.scale = 1;
+        state.x = 0;
+        state.y = 0;
+        applyTransform();
+      }
+
+      function fitWidth() {
+        const rawWidth = svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width
+          ? svg.viewBox.baseVal.width
+          : svg.getBoundingClientRect().width / state.scale;
+        if (!rawWidth) {
+          reset();
+          return;
+        }
+        state.scale = clamp((viewport.clientWidth - 48) / rawWidth, 0.25, 1.4);
+        state.x = 0;
+        state.y = 0;
+        applyTransform();
+      }
+
+      toolbar.addEventListener('click', (event) => {
+        const button = event.target.closest('button[data-action]');
+        if (!button) return;
+        const action = button.dataset.action;
+        if (action === 'zoom-in') zoomBy(0.15);
+        if (action === 'zoom-out') zoomBy(-0.15);
+        if (action === 'fit') fitWidth();
+        if (action === 'reset') reset();
+      });
+
+      viewport.addEventListener('wheel', (event) => {
+        if (!event.ctrlKey && !event.metaKey) return;
+        event.preventDefault();
+        zoomBy(event.deltaY < 0 ? 0.1 : -0.1);
+      }, { passive: false });
+
+      viewport.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0) return;
+        state.dragging = true;
+        state.startX = event.clientX;
+        state.startY = event.clientY;
+        state.originX = state.x;
+        state.originY = state.y;
+        viewport.classList.add('is-dragging');
+        viewport.setPointerCapture(event.pointerId);
+      });
+
+      viewport.addEventListener('pointermove', (event) => {
+        if (!state.dragging) return;
+        state.x = state.originX + event.clientX - state.startX;
+        state.y = state.originY + event.clientY - state.startY;
+        applyTransform();
+      });
+
+      function endDrag(event) {
+        if (!state.dragging) return;
+        state.dragging = false;
+        viewport.classList.remove('is-dragging');
+        if (viewport.hasPointerCapture(event.pointerId)) {
+          viewport.releasePointerCapture(event.pointerId);
+        }
+      }
+
+      viewport.addEventListener('pointerup', endDrag);
+      viewport.addEventListener('pointercancel', endDrag);
+      applyTransform();
+    });
+  }
+
+  function renderMermaid() {
+    const result = mermaid.run
+      ? mermaid.run({ querySelector: '.mermaid' })
+      : Promise.resolve();
+    Promise.resolve(result)
+      .then(enhanceMermaidDiagrams)
+      .catch((error) => {
+        console.error('Mermaid render failed:', error);
+        enhanceMermaidDiagrams();
+      });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderMermaid);
+  } else {
+    renderMermaid();
+  }
+})();
+</script>
+
+</body>
+</html>

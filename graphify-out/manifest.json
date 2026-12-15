@@ -1,0 +1,152 @@
+{
+  ".github/workflows/ci.yml": {
+    "mtime": 1797256003.2841969,
+    "seen": 1797299094.8720226,
+    "ast_hash": "8b89c26b65bb2f7bbf6f42124a81f547",
+    "semantic_hash": "8b89c26b65bb2f7bbf6f42124a81f547"
+  },
+  "docker-compose.yml": {
+    "mtime": 1797256543.8178267,
+    "seen": 1797299094.8720226,
+    "ast_hash": "519a324bfa8da24e057c038ad698868c",
+    "semantic_hash": "519a324bfa8da24e057c038ad698868c"
+  },
+  "jejakgit/__init__.py": {
+    "mtime": 1797097717.0602367,
+    "seen": 1797299094.8720226,
+    "ast_hash": "23e7949d0a221ad67133d0a48e1155c6",
+    "semantic_hash": "23e7949d0a221ad67133d0a48e1155c6"
+  },
+  "jejakgit/agent/__init__.py": {
+    "mtime": 1797255643.068385,
+    "seen": 1797299094.8720226,
+    "ast_hash": "b2f88896fa64741d0ec54277c08d5ce2",
+    "semantic_hash": "b2f88896fa64741d0ec54277c08d5ce2"
+  },
+  "jejakgit/agent/reasoning.py": {
+    "mtime": 1797255639.34499,
+    "seen": 1797299094.8720226,
+    "ast_hash": "bcd450be0138c2d39f3170d9493ae074",
+    "semantic_hash": "bcd450be0138c2d39f3170d9493ae074"
+  },
+  "jejakgit/agent/retrieval.py": {
+    "mtime": 1797255632.8563557,
+    "seen": 1797299094.8720226,
+    "ast_hash": "e4738dbf37cd95bd2af69bd847fa1c84",
+    "semantic_hash": "e4738dbf37cd95bd2af69bd847fa1c84"
+  },
+  "jejakgit/agent/validator.py": {
+    "mtime": 1797255635.384128,
+    "seen": 1797299094.8720226,
+    "ast_hash": "f554d063258a42c10dd2e1b497c640ca",
+    "semantic_hash": "f554d063258a42c10dd2e1b497c640ca"
+  },
+  "jejakgit/api/__init__.py": {
+    "mtime": 1797255961.1133442,
+    "seen": 1797299094.8720226,
+    "ast_hash": "d4b36b3c93aeec5051338dcff344702c",
+    "semantic_hash": "d4b36b3c93aeec5051338dcff344702c"
+  },
+  "jejakgit/api/app.py": {
+    "mtime": 1797256632.0309281,
+    "seen": 1797299094.8720226,
+    "ast_hash": "5380317b0c0d43d7fbe5829a103fe2f1",
+    "semantic_hash": "5380317b0c0d43d7fbe5829a103fe2f1"
+  },
+  "jejakgit/cli.py": {
+    "mtime": 1797255648.7294803,
+    "seen": 1797299094.8720226,
+    "ast_hash": "988172a0bf6b585110bc6bca5b08c850",
+    "semantic_hash": "988172a0bf6b585110bc6bca5b08c850"
+  },
+  "jejakgit/core/__init__.py": {
+    "mtime": 1797097717.0847178,
+    "seen": 1797299094.8720226,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "jejakgit/core/db.py": {
+    "mtime": 1797256631.9654377,
+    "seen": 1797299094.8720226,
+    "ast_hash": "b39c11ad71890a888462a79fd45fa45c",
+    "semantic_hash": "b39c11ad71890a888462a79fd45fa45c"
+  },
+  "jejakgit/ingestion/__init__.py": {
+    "mtime": 1797097717.0663285,
+    "seen": 1797299094.8720226,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "jejakgit/ingestion/enricher.py": {
+    "mtime": 1797255627.9631243,
+    "seen": 1797299094.8720226,
+    "ast_hash": "13506a3562adeb1fa1ce697adb0af581",
+    "semantic_hash": "13506a3562adeb1fa1ce697adb0af581"
+  },
+  "jejakgit/ingestion/git_extractor.py": {
+    "mtime": 1797097871.3061512,
+    "seen": 1797299094.8720226,
+    "ast_hash": "65b854c7f5d5b8a500fd267be84eda47",
+    "semantic_hash": "65b854c7f5d5b8a500fd267be84eda47"
+  },
+  "jejakgit/ingestion/noise.py": {
+    "mtime": 1797097722.397229,
+    "seen": 1797299094.8720226,
+    "ast_hash": "29e76298887a96a11e1bb001539d61c3",
+    "semantic_hash": "29e76298887a96a11e1bb001539d61c3"
+  },
+  "jejakgit/ingestion/regret_engine.py": {
+    "mtime": 1797097751.594649,
+    "seen": 1797299094.8720226,
+    "ast_hash": "5b17791119291be9ebbb54eac1533409",
+    "semantic_hash": "5b17791119291be9ebbb54eac1533409"
+  },
+  "jejakgit/storage.py": {
+    "mtime": 1797117902.6538742,
+    "seen": 1797299094.8720226,
+    "ast_hash": "f63989e0b1e2b2361549144d7686f2b0",
+    "semantic_hash": "f63989e0b1e2b2361549144d7686f2b0"
+  },
+  "pyproject.toml": {
+    "mtime": 1797255998.0689442,
+    "seen": 1797299094.8720226,
+    "ast_hash": "d39d999a6f1af1c3d2bb42b636ec4f9d",
+    "semantic_hash": "d39d999a6f1af1c3d2bb42b636ec4f9d"
+  },
+  "tests/test_agent.py": {
+    "mtime": 1797255667.67297,
+    "seen": 1797299094.8720226,
+    "ast_hash": "38d27543ee80ef9603e375d344d88658",
+    "semantic_hash": "38d27543ee80ef9603e375d344d88658"
+  },
+  "tests/test_api.py": {
+    "mtime": 1797255986.0010774,
+    "seen": 1797299094.8720226,
+    "ast_hash": "54b3f243a21d13353f9664f4162e06ea",
+    "semantic_hash": "54b3f243a21d13353f9664f4162e06ea"
+  },
+  "tests/test_enricher.py": {
+    "mtime": 1797255132.673622,
+    "seen": 1797299094.8720226,
+    "ast_hash": "bcaf0261d6596c65af3b814e5e304562",
+    "semantic_hash": "bcaf0261d6596c65af3b814e5e304562"
+  },
+  "tests/test_m1.py": {
+    "mtime": 1797097887.9792898,
+    "seen": 1797299094.8720226,
+    "ast_hash": "b3b932e94d5825428016cc23b23eb126",
+    "semantic_hash": "b3b932e94d5825428016cc23b23eb126"
+  },
+  "tests/test_storage.py": {
+    "mtime": 1797117111.1520407,
+    "seen": 1797299094.8720226,
+    "ast_hash": "f563fa966290666eb19b83dbc2747e65",
+    "semantic_hash": "f563fa966290666eb19b83dbc2747e65"
+  },
+  "ui/dashboard.py": {
+    "mtime": 1797255973.2034447,
+    "seen": 1797299094.8720226,
+    "ast_hash": "57bbdd52f133f2bb74698e113335454a",
+    "semantic_hash": "57bbdd52f133f2bb74698e113335454a"
+  }
+}

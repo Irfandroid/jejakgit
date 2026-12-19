@@ -4,7 +4,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = "1"
+SCHEMA_VERSION = "2"
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -30,7 +30,9 @@ CREATE TABLE IF NOT EXISTS commits (
     architectural_summary TEXT,
     impacted_components   TEXT,
     potential_tradeoffs   TEXT,
-    risk_score            INTEGER
+    risk_score            INTEGER,
+    enrich_model          TEXT,
+    enrich_prompt_version TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_commits_epoch ON commits(epoch);
 
@@ -70,11 +72,20 @@ CREATE TABLE IF NOT EXISTS regrets (
 """
 
 
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Add columns introduced after a DB was created (schema v1 -> v2)."""
+    have = {r["name"] for r in conn.execute("PRAGMA table_info(commits)")}
+    for col in ("enrich_model", "enrich_prompt_version"):
+        if col not in have:
+            conn.execute(f"ALTER TABLE commits ADD COLUMN {col} TEXT")
+
+
 def connect(db_path: str | Path) -> sqlite3.Connection:
     conn = sqlite3.connect(str(db_path))
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
+    _migrate(conn)
     conn.execute(
         "INSERT INTO meta(key, value) VALUES('schema_version', ?) "
         "ON CONFLICT(key) DO UPDATE SET value = excluded.value",

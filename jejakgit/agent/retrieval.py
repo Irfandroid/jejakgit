@@ -87,6 +87,22 @@ def file_timeline(conn: sqlite3.Connection, path: str, limit: int = 10) -> list[
     return [dict(r) for r in rows]
 
 
+def cochange(conn: sqlite3.Connection, path: str, limit: int = 8) -> list[dict]:
+    """Files that changed in the same commits as `path`: structural signal, no LLM."""
+    rows = conn.execute(
+        "SELECT b.canonical_path AS path, COUNT(DISTINCT a.commit_hash) AS together, "
+        "MAX(c.epoch) AS last_epoch "
+        "FROM file_changes a "
+        "JOIN file_changes b ON b.commit_hash = a.commit_hash "
+        "  AND b.canonical_path != a.canonical_path "
+        "JOIN commits c ON c.hash = a.commit_hash "
+        "WHERE (a.canonical_path = ? OR a.path = ?) "
+        "  AND b.is_noise = 0 AND b.is_docs = 0 "
+        "GROUP BY b.canonical_path ORDER BY together DESC, last_epoch DESC LIMIT ?",
+        (path, path, limit)).fetchall()
+    return [dict(r) for r in rows]
+
+
 def commit_detail(conn: sqlite3.Connection, prefix: str) -> dict | None:
     row = conn.execute(
         "SELECT * FROM commits WHERE hash LIKE ? LIMIT 1", (prefix + "%",)).fetchone()

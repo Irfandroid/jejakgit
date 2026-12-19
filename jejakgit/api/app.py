@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from ..agent.reasoning import answer_question
+from ..agent.retrieval import cochange as cochange_files
 from ..core.db import connect_readonly
 
 
@@ -88,6 +89,15 @@ def create_app(db_path: str | None = None, transport=None) -> FastAPI:
         finally:
             conn.close()
         return {"months": months, "regrets": hot}
+
+    @app.get("/cochange")
+    def cochange(path: str, limit: int = 8):
+        conn = open_db()
+        try:
+            rows = cochange_files(conn, path, max(1, min(limit, 50)))
+        finally:
+            conn.close()
+        return {"path": path, "cochanged": rows}
 
     @app.post("/ask")
     def ask(req: AskRequest):

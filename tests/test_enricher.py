@@ -5,8 +5,9 @@ import unittest
 from pathlib import Path
 
 from jejakgit.core.db import connect
-from jejakgit.ingestion.enricher import (enrich_pending, enrich_pending_batch,
-                                          parse_record, _parse_batch)
+from jejakgit.ingestion.enricher import (DEFAULT_MODEL, enrich_pending,
+                                          enrich_pending_batch, parse_record,
+                                          _parse_batch)
 
 
 def batch_answer(*prefixes):
@@ -61,6 +62,8 @@ class TestEnricher(unittest.TestCase):
         self.assertEqual(row["risk_score"], 3)
         self.assertEqual(json.loads(row["impacted_components"]), ["auth", "api"])
         self.assertEqual(row["enrichment_status"], "enriched")
+        self.assertEqual(row["enrich_model"], DEFAULT_MODEL)
+        self.assertEqual(row["enrich_prompt_version"], "1")
         conn.close()
         again = enrich_pending(self.db, transport=lambda prompt: VALID)
         self.assertEqual(again["selected"], 0)

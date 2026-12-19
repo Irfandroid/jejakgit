@@ -75,11 +75,14 @@ def _transport(api_key: str, model: str) -> Callable[[str], str]:
     return call
 
 
-def pollinations_transport() -> Callable[[str], str]:
+POLLINATIONS_MODEL = os.environ.get("JEJAKGIT_POLLINATIONS_MODEL", "openai-fast")
+
+
+def pollinations_transport(model: str = POLLINATIONS_MODEL) -> Callable[[str], str]:
     """Free, no-key text endpoint. One reply per 45s per IP; waits on 402."""
     def call(prompt: str) -> str:
         body = json.dumps({
-            "model": "openai",
+            "model": model,
             "messages": [{"role": "user", "content": prompt}],
         }).encode()
         req = urllib.request.Request("https://text.pollinations.ai/openai", data=body,
@@ -123,14 +126,15 @@ def _parse_batch(text: str) -> list[dict]:
     return [r for r in data if isinstance(r, dict)]
 
 
-def _store(conn, commit_hash: str, rec: dict) -> None:
+def _store(conn, commit_hash: str, rec: dict, model: str, prompt_version: str) -> None:
     conn.execute(
         "UPDATE commits SET enrichment_status = 'enriched', intent_category = ?, "
         "architectural_summary = ?, impacted_components = ?, potential_tradeoffs = ?, "
-        "risk_score = ? WHERE hash = ?",
+        "risk_score = ?, enrich_model = ?, enrich_prompt_version = ? WHERE hash = ?",
         (rec["intent_category"], rec["architectural_summary"],
          json.dumps(rec["impacted_components"], ensure_ascii=False),
-         rec["potential_tradeoffs"], rec["risk_score"], commit_hash))
+         rec["potential_tradeoffs"], rec["risk_score"], model, prompt_version,
+         commit_hash))
     conn.commit()
 
 
@@ -175,7 +179,8 @@ def enrich_pending_batch(db_path, batch_size: int = 3, limit: int | None = None,
             if row is None or prefix in seen:
                 continue
             try:
-                _store(conn, row["hash"], parse_record(json.dumps(rec)))
+                _store(conn, row["hash"], parse_record(json.dumps(rec)),
+                       f"pollinations:{POLLINATIONS_MODEL}", PROMPT_VERSION + "-batch")
             except Exception as e:
                 _fail(conn, row["hash"])
                 errors.append(f"{row['hash'][:7]}: {e}")
@@ -189,13 +194,13 @@ def enrich_pending_batch(db_path, batch_size: int = 3, limit: int | None = None,
                 errors.append(f"{prefix}: tidak ada di jawaban model")
                 failed += 1
 
-    set_meta(conn, "enrichment_model", "pollinations:openai")
+    set_meta(conn, "enrichment_model", f"pollinations:{POLLINATIONS_MODEL}")
     set_meta(conn, "enrichment_prompt_version", PROMPT_VERSION + "-batch")
     conn.commit()
     remaining = conn.execute(
         "SELECT COUNT(*) n FROM commits WHERE enrichment_status = 'pending'").fetchone()["n"]
     conn.close()
-    return {"model": "pollinations:openai", "selected": len(rows), "enriched": enriched,
+    return {"model": f"pollinations:{POLLINATIONS_MODEL}", "selected": len(rows), "enriched": enriched,
             "failed": failed, "remaining_pending": remaining, "errors": errors}
 
 
@@ -264,7 +269,7 @@ def enrich_pending(db_path, api_key: str | None = None, model: str = DEFAULT_MOD
             failed += 1
             errors.append(f"{row['hash'][:7]}: {e}")
             continue
-        _store(conn, row["hash"], rec)
+        _store(conn, row["hash"], rec, model, PROMPT_VERSION)
         enriched += 1
 
     set_meta(conn, "enrichment_model", model)

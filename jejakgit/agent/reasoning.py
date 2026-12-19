@@ -39,7 +39,22 @@ def answer_question(conn: sqlite3.Connection, question: str, k: int = 6,
         return {"answer": "Tidak ditemukan bukti di indeks untuk pertanyaan ini.",
                 "citations": [], "invalid": [], "sources": []}
     transport = transport or pollinations_transport()
-    text = transport(PROMPT.format(question=question, context=_context(hits)))
-    checked = validate(text.strip(), {h["hash"] for h in hits})
+    allowed = {h["hash"] for h in hits}
+    try:
+        text = transport(PROMPT.format(question=question, context=_context(hits)))
+    except Exception as e:  # free LLM endpoint down -> never fail the question
+        checked = validate(_extractive(hits), allowed)
+        checked["sources"] = hits
+        checked["degraded"] = str(e)[:200]
+        return checked
+    checked = validate(text.strip(), allowed)
     checked["sources"] = hits
     return checked
+
+
+def _extractive(hits: list[dict]) -> str:
+    lines = ["Ringkasan ekstraktif (LLM tidak tersedia):"]
+    for h in hits[:3]:
+        summary = (h["summary"] or h["subject"] or "-").strip().split(". ")[0]
+        lines.append(f"- [{h['hash'][:7]}] {h['subject']}: {summary[:200]}")
+    return "\n".join(lines)

@@ -69,6 +69,17 @@ class TestAgent(unittest.TestCase):
         self.assertEqual(out["invalid"], ["deadbee"])
         self.assertNotIn("deadbee", out["answer"])
 
+    def test_llm_failure_falls_back_to_extractive_citations(self):
+        def down(prompt):
+            raise RuntimeError("endpoint 400")
+
+        out = answer_question(self.conn, "refresh token auth", transport=down)
+        self.assertIn("ekstraktif", out["answer"])
+        self.assertEqual(out["invalid"], [])
+        self.assertTrue(out["citations"])
+        self.assertTrue(set(out["citations"]) <= {s["hash"][:7] for s in out["sources"]})
+        self.assertIn("400", out["degraded"])
+
     def test_no_evidence_skips_llm(self):
         def boom(prompt):
             raise AssertionError("LLM should not be called")

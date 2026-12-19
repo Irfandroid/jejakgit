@@ -15,8 +15,9 @@ st.sidebar.markdown("---")
 st.sidebar.markdown("**Alur:** BM25 → LLM → validator sitasi")
 
 
-def get(path: str):
-    return httpx.get(f"{API}{path}", timeout=30).raise_for_status().json()
+def get(path: str, **params):
+    return httpx.get(f"{API}{path}", params=params or None,
+                     timeout=30).raise_for_status().json()
 
 
 def ask(question: str, k: int):
@@ -36,12 +37,12 @@ except Exception as e:
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Commit", stats["commits"])
 c2.metric("File change", stats["files"])
-c3.metric("Regret", stats["regrets"])
+c3.metric("Kandidat regret", stats["regrets"])
 c4.metric("Enriched", stats["enrichment"].get("enriched", 0))
 st.caption(f"Rentang: {str(stats['first'])[:10]} → {str(stats['last'])[:10]} · "
            f"{stats['authors']} author")
 
-tab_ask, tab_regret, tab_time = st.tabs(["Tanya", "Regret", "Timeline"])
+tab_ask, tab_regret, tab_time = st.tabs(["Tanya", "Kandidat regret", "Timeline"])
 
 with tab_ask:
     if "history" not in st.session_state:
@@ -59,6 +60,8 @@ with tab_ask:
     for q, res in st.session_state.history:
         st.markdown(f"**Q:** {q}")
         st.markdown(res["answer"])
+        if res.get("degraded"):
+            st.info("Jawaban ekstraktif: endpoint LLM tidak tersedia.")
         if res.get("invalid"):
             st.warning(f"{len(res['invalid'])} sitasi ditolak validator: {res['invalid']}")
         if res.get("sources"):
@@ -72,7 +75,7 @@ with tab_ask:
 with tab_regret:
     rows = get("/regrets")
     if not rows:
-        st.info("Tidak ada regret pada rentang ini.")
+        st.info("Tidak ada kandidat regret pada rentang ini.")
     else:
         df = pd.DataFrame(rows)
         df["trigger"] = df["trigger_hash"].str[:7]
@@ -80,7 +83,8 @@ with tab_regret:
         st.dataframe(df[["trigger", "fix", "canonical_path", "hours_delta",
                          "trigger_size", "trigger_subject"]],
                      use_container_width=True, hide_index=True)
-        st.caption("Δt = jarak fix dari commit pemicu; hanya trigger terdekat yang ditandai.")
+        st.caption("Kandidat (heuristik SZZ-like): fix dalam 48 jam setelah commit pemicu "
+                   "pada file yang sama. Hanya trigger terdekat yang ditandai.")
 
 with tab_time:
     data = get("/timeline")
@@ -92,4 +96,20 @@ with tab_time:
         merged = months.merge(hot, on="month", how="left").fillna({"regrets": 0})
         merged = merged.set_index("month")
         st.bar_chart(merged, height=420)
-        st.caption("Batang = commit per bulan. Garis = regret pada bulan itu.")
+        st.caption("Batang = commit per bulan. Garis = kandidat regret pada bulan itu.")
+
+    st.divider()
+    st.subheader("Co-change: file yang berubah bersamaan")
+    path = st.text_input("Path file", placeholder="src/requests/models.py")
+    if path.strip():
+        try:
+            partners = get("/cochange", path=path.strip())["cochanged"]
+        except Exception as e:
+            st.error(f"Gagal: {e}")
+            partners = []
+        if partners:
+            st.dataframe(pd.DataFrame([{"file": r["path"], "commit bersama": r["together"]}
+                                       for r in partners]),
+                         use_container_width=True, hide_index=True)
+        else:
+            st.info("Tidak ada file lain yang berubah bersamaan pada path ini.")

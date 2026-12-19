@@ -58,6 +58,25 @@ class TestApi(unittest.TestCase):
         self.assertEqual(body["months"][0]["month"], "2026-01")
         self.assertEqual(body["months"][0]["commits"], 1)
 
+    def test_cochange_lists_partner_files(self):
+        conn = connect(self.db)
+        conn.execute(
+            "INSERT INTO commits(hash, author, timestamp, epoch, subject, body, "
+            "intent_category, enrichment_status) VALUES(?,?,?,?,?,?, 'bugfix', 'enriched')",
+            ("b" * 40, "Test", "2026-01-02T10:00:00+07:00", 1767322800,
+             "fix: token race", ""))
+        for h in (AUTH, "b" * 40):
+            conn.execute(
+                "INSERT INTO file_changes(commit_hash, path, canonical_path, insertions, deletions) "
+                "VALUES(?,?,?,?,?)", (h, "token.py", "token.py", 10, 1))
+        conn.execute(
+            "INSERT INTO file_changes(commit_hash, path, canonical_path, insertions, deletions) "
+            "VALUES(?,?,?,?,?)", ("b" * 40, "auth.py", "auth.py", 3, 1))
+        conn.commit()
+        conn.close()
+        rows = self.client.get("/cochange", params={"path": "auth.py"}).json()["cochanged"]
+        self.assertEqual([(r["path"], r["together"]) for r in rows], [("token.py", 2)])
+
     def test_missing_db_is_503(self):
         app = create_app(Path(self.tmp.name) / "nope.db")
         client = TestClient(app)

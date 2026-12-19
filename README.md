@@ -4,7 +4,7 @@
 
 JejakGit mengindeks riwayat Git sebuah repositori menjadi satu file SQLite portabel, memperkaya setiap commit menjadi catatan arsitektur terstruktur, lalu menjawab pertanyaan historis dengan sitasi commit hash yang terverifikasi.
 
-> Status: **M1 selesai** — ekstraksi Git, skema DB, noise filter, DAG/first-parent, rename tracking, watermark, Regret Detector. **M2 enrichment** dan **M3 RAG Q&A + validator sitasi** sudah jalan dalam bentuk satu putaran (BM25 → LLM → guardrail). Berikutnya: ADR, timeline, router multi-tool.
+> Status: **M1 selesai** — ekstraksi Git, skema DB, noise filter, DAG/first-parent, rename tracking, watermark, Regret Detector. **M2 enrichment** (provenance: `enrich_model`, `enrich_prompt_version` per commit) dan **M3 RAG Q&A + validator sitasi** sudah jalan dalam bentuk satu putaran (BM25 → LLM → guardrail), plus co-change query. Belum: ADR, metrik evaluasi (P@k, faithfulness, precision/recall regret).
 
 ## Masalah
 
@@ -31,7 +31,7 @@ repo ──► EKSKAVASI (offline, sekali) ──► jejakgit.db ──► RUANG
 | F-01 | Git ingestion (noise filter, DAG, rename, incremental) | P0 |
 | F-02 | Semantic enrichment (intent, komponen, tradeoff, risk) | P0 |
 | F-03 | Temporal Q&A dengan sitasi hash terverifikasi | P0 |
-| F-04 | Regret Detector (commit besar → hotfix <48 jam) | P1 |
+| F-04 | Kandidat Regret (commit besar → hotfix <48 jam; heuristik SZZ-like) | P1 |
 | F-05 | Auto-ADR (Context / Decision / Consequences) | P1 |
 | F-06 | Timeline evolusi interaktif | P2 |
 
@@ -39,11 +39,15 @@ repo ──► EKSKAVASI (offline, sekali) ──► jejakgit.db ──► RUANG
 
 Hash yang boleh dikutip terbatas pada hash yang dikembalikan tool pada turn itu — bukan sekadar "ada di database". Validator deterministik menolak sisanya.
 
+Guardrail ini menjamin **hash valid**, bukan **klaim benar**. Faithfulness belum diukur.
+
+**Kandidat regret, bukan deteksi.** Regret Detector adalah heuristik terinspirasi SZZ (file-level, tanpa `git blame`, jendela 48 jam, threshold `MIN_TRIGGER_LINES=50`, `MIN_TRIGGER_FILES=3`), bukan implementasi SZZ dan bukan classifier terlatih. Sajikan sebagai kandidat dengan alasan tersimpan di kolom `reason`.
+
 ## Stack
 
 - Python 3.11+ stdlib + git CLI, SQLite (`sqlite3` stdlib) — tanpa dependensi runtime (M1)
-- Rencana M2+: Gemini Flash-Lite untuk enrichment, Gemini Flash untuk Q&A
-- Embedding lokal `BAAI/bge-m3`
+- LLM: Gemini (butuh key) atau Pollinations (gratis, tanpa key) untuk enrichment; endpoint sama untuk Q&A
+- Tanpa embedding. Retrieval BM25 murni (`jejakgit/agent/retrieval.py`); hybrid RRF belum dipakai
 - FastAPI + Streamlit
 - Jalan lokal dan di Google Colab, biaya nol
 
@@ -85,6 +89,8 @@ jejakgit enrich --db jejakgit.db --limit 40
 
 Status per commit: `pending` → `enriched` / `failed`; aman diulang. Prompt memuat diff 3.000 karakter dan hanya file non-noise. Endpoint Pollinations menerima data commit (repo publik) ke pihak ketiga — jangan pakai untuk repo privat; gunakan Gemini/Ollama untuk itu.
 
+Catatan: endpoint gratis `text.pollinations.ai` bisa 400 (alias model dicabut). Karena itu `/ask` punya fallback **ekstraktif**: bila LLM gagal, jawaban disusun dari ringkasan commit hasil retrieval, tetap dengan sitasi hash. Field `degraded` di response menandai kondisi ini.
+
 ### Deploy (API + UI)
 
 ```bash
@@ -97,7 +103,11 @@ docker compose up --build
 Compose memakai `jejakgit-work/jejakgit.db` sebagai volume read-only. Untuk DB lain:
 `JEJAKGIT_DB=/path/jejakgit.db` saat menjalankan API langsung.
 
-Deploy publik belum dilakukan — butuh akun host. Pilihan yang cocok untuk stack ini:
+Endpoint API: `/health`, `/stats`, `/regrets`, `/timeline`, `/cochange?path=<file>`, `/ask` (POST).
+
+Demo publik sementara tanpa akun: `cloudflared tunnel --url http://127.0.0.1:8501` (UI) atau `:8000` (API). URL berganti tiap restart.
+
+Deploy publik permanen belum dilakukan — butuh akun host. Pilihan yang cocok untuk stack ini:
 
 | Host | Cara | Butuh |
 |---|---|---|

@@ -8,6 +8,8 @@ import sys
 from pathlib import Path
 
 from .agent.reasoning import answer_question
+from .core.access import invite_member as access_invite
+from .core.access import setup_workspace as access_setup
 from .core.db import connect
 from .ingestion.enricher import DEFAULT_MODEL, enrich_pending, enrich_pending_batch
 from .ingestion.git_extractor import index_repo
@@ -59,6 +61,25 @@ def main(argv: list[str] | None = None) -> int:
     pl = sub.add_parser("pull", help="ambil DB dari URL/berkas lalu verifikasi")
     pl.add_argument("uri", help="https://... atau file:PATH")
     pl.add_argument("--db", default="jejakgit.db")
+
+    pacc = sub.add_parser("access", help="kelola workspace, anggota, API key (multi-user)")
+    sacc = pacc.add_subparsers(dest="access_cmd", required=True)
+    psetup = sacc.add_parser("setup", help="buat owner + workspace + repo + API key")
+    psetup.add_argument("--db", default="jejakgit.db")
+    psetup.add_argument("--workspace", required=True)
+    psetup.add_argument("--owner-email", required=True)
+    psetup.add_argument("--repo-name", required=True)
+    psetup.add_argument("--repo-url", default="")
+    psetup.add_argument("--ref", default="main")
+    psetup.add_argument("--keep-orphans", action="store_true",
+                        help="jangan tautkan commit tanpa repository_id ke repo baru")
+    pinv = sacc.add_parser("invite", help="tambah anggota + akses repo + API key")
+    pinv.add_argument("--db", default="jejakgit.db")
+    pinv.add_argument("--workspace-id", required=True)
+    pinv.add_argument("--email", required=True)
+    pinv.add_argument("--role", default="developer")
+    pinv.add_argument("--repo", action="append", default=[],
+                      help="repository_id yang boleh diakses (boleh berulang)")
 
     args = p.parse_args(argv)
 
@@ -118,10 +139,38 @@ def main(argv: list[str] | None = None) -> int:
         print(f"sha256   : {s['sha256']}")
         return 0
 
+    if args.command == "access":
+        conn = _open(args.db)
+        try:
+            if args.access_cmd == "setup":
+                s = access_setup(
+                    conn, workspace_name=args.workspace, owner_email=args.owner_email,
+                    repo_name=args.repo_name, repo_url=args.repo_url, ref_name=args.ref,
+                    assign_orphan_commits=not args.keep_orphans)
+                print(f"workspace : {s['workspace_id']}")
+                print(f"repository: {s['repository_id']} ({args.repo_name} @ {args.ref})")
+                print(f"owner     : {s['user_id']}")
+                print(f"commit    : {s['commits_assigned']} ditautkan ke repository")
+                print(f"API key   : {s['api_key']}  (tampil sekali)")
+            else:
+                s = access_invite(conn, workspace_id=args.workspace_id, email=args.email,
+                                  role=args.role, repo_ids=args.repo)
+                print(f"user      : {s['user_id']} ({args.email}, {s['role']})")
+                print(f"repo akses: {', '.join(s['repo_ids']) or '-'}")
+                print(f"API key   : {s['api_key']}  (tampil sekali)")
+        except ValueError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
+        finally:
+            conn.close()
+        return 0
+
     if args.command == "ask":
         conn = _open(args.db)
         try:
-            s = answer_question(conn, args.question, k=args.k)
+            repos = [r["id"] for r in conn.execute("SELECT id FROM repositories")]
+            s = answer_question(conn, args.question, k=args.k, repository_ids=None,
+                                repository_id=repos[0] if len(repos) == 1 else None)
         finally:
             conn.close()
         print(s["answer"])

@@ -21,13 +21,25 @@ def tokens(text: str) -> list[str]:
     return [t for t in TOKEN_RE.findall((text or "").lower()) if t not in STOP]
 
 
-def _docs(conn: sqlite3.Connection) -> list[dict]:
+def _scope(repository_ids, column: str = "c.repository_id") -> tuple[str, list[str]]:
+    """SQL fragment for repository scope. None = local admin (unscoped); empty = deny all."""
+    if repository_ids is None:
+        return "", []
+    ids = sorted(set(repository_ids))
+    if not ids:
+        return " AND 0", []
+    return f" AND {column} IN ({','.join('?' * len(ids))})", ids
+
+
+def _docs(conn: sqlite3.Connection, repository_ids) -> list[dict]:
+    scope, params = _scope(repository_ids)
     rows = conn.execute(
         "SELECT c.hash, c.subject, c.body, c.timestamp, c.intent_category, "
         "c.architectural_summary, c.impacted_components, "
         "GROUP_CONCAT(DISTINCT f.canonical_path) AS paths "
         "FROM commits c LEFT JOIN file_changes f ON f.commit_hash = c.hash "
-        "GROUP BY c.hash ORDER BY c.epoch").fetchall()
+        f"WHERE 1=1{scope} "
+        "GROUP BY c.hash ORDER BY c.epoch", params).fetchall()
     return [dict(r) for r in rows]
 
 
@@ -66,8 +78,11 @@ class BM25:
         return scored[:k]
 
 
-def search_commits(conn: sqlite3.Connection, query: str, k: int = 6) -> list[dict]:
-    hits = BM25(_docs(conn)).search(query, k)
+def search_commits(conn: sqlite3.Connection, query: str, k: int = 6,
+                   repository_ids=()) -> list[dict]:
+    """repository_ids defaults to empty = no access. None = unscoped local CLI."""
+    docs = _docs(conn, repository_ids)
+    hits = BM25(docs).search(query, k) if docs else []
     out = []
     for doc, score in hits:
         out.append({
@@ -78,17 +93,22 @@ def search_commits(conn: sqlite3.Connection, query: str, k: int = 6) -> list[dic
     return out
 
 
-def file_timeline(conn: sqlite3.Connection, path: str, limit: int = 10) -> list[dict]:
+def file_timeline(conn: sqlite3.Connection, path: str, limit: int = 10,
+                  repository_ids=()) -> list[dict]:
+    scope, params = _scope(repository_ids)
     rows = conn.execute(
         "SELECT c.hash, c.timestamp, c.subject, f.canonical_path, f.change_type "
         "FROM file_changes f JOIN commits c ON c.hash = f.commit_hash "
-        "WHERE f.canonical_path = ? OR f.path = ? ORDER BY c.epoch LIMIT ?",
-        (path, path, limit)).fetchall()
+        f"WHERE (f.canonical_path = ? OR f.path = ?){scope} "
+        "ORDER BY c.epoch LIMIT ?",
+        [path, path, *params, limit]).fetchall()
     return [dict(r) for r in rows]
 
 
-def cochange(conn: sqlite3.Connection, path: str, limit: int = 8) -> list[dict]:
+def cochange(conn: sqlite3.Connection, path: str, limit: int = 8,
+             repository_ids=()) -> list[dict]:
     """Files that changed in the same commits as `path`: structural signal, no LLM."""
+    scope, params = _scope(repository_ids)
     rows = conn.execute(
         "SELECT b.canonical_path AS path, COUNT(DISTINCT a.commit_hash) AS together, "
         "MAX(c.epoch) AS last_epoch "
@@ -97,15 +117,17 @@ def cochange(conn: sqlite3.Connection, path: str, limit: int = 8) -> list[dict]:
         "  AND b.canonical_path != a.canonical_path "
         "JOIN commits c ON c.hash = a.commit_hash "
         "WHERE (a.canonical_path = ? OR a.path = ?) "
-        "  AND b.is_noise = 0 AND b.is_docs = 0 "
+        f"  AND b.is_noise = 0 AND b.is_docs = 0{scope} "
         "GROUP BY b.canonical_path ORDER BY together DESC, last_epoch DESC LIMIT ?",
-        (path, path, limit)).fetchall()
+        [path, path, *params, limit]).fetchall()
     return [dict(r) for r in rows]
 
 
-def commit_detail(conn: sqlite3.Connection, prefix: str) -> dict | None:
+def commit_detail(conn: sqlite3.Connection, prefix: str, repository_ids=()) -> dict | None:
+    scope, params = _scope(repository_ids)
     row = conn.execute(
-        "SELECT * FROM commits WHERE hash LIKE ? LIMIT 1", (prefix + "%",)).fetchone()
+        f"SELECT * FROM commits c WHERE c.hash LIKE ?{scope} LIMIT 1",
+        [prefix + "%", *params]).fetchone()
     if row is None:
         return None
     doc = dict(row)
@@ -113,3 +135,13 @@ def commit_detail(conn: sqlite3.Connection, prefix: str) -> dict | None:
         "SELECT path, canonical_path, change_type, insertions, deletions "
         "FROM file_changes WHERE commit_hash = ?", (row["hash"],))]
     return doc
+
+
+def repo_snapshot(conn: sqlite3.Connection, repository_id: str) -> dict | None:
+    """Ref + immutable commit SHA of the newest indexed commit for this repo."""
+    row = conn.execute(
+        "SELECT r.id AS repository_id, r.ref_name AS ref, "
+        "(SELECT hash FROM commits WHERE repository_id = r.id "
+        " ORDER BY epoch DESC LIMIT 1) AS commit_sha "
+        "FROM repositories r WHERE r.id = ?", (repository_id,)).fetchone()
+    return dict(row) if row else None

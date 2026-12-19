@@ -4,7 +4,7 @@
 
 JejakGit mengindeks riwayat Git sebuah repositori menjadi satu file SQLite portabel, memperkaya setiap commit menjadi catatan arsitektur terstruktur, lalu menjawab pertanyaan historis dengan sitasi commit hash yang terverifikasi.
 
-> Status: **M1 selesai** — ekstraksi Git, skema DB, noise filter, DAG/first-parent, rename tracking, watermark, Regret Detector. **M2 enrichment** (provenance: `enrich_model`, `enrich_prompt_version` per commit) dan **M3 RAG Q&A + validator sitasi** sudah jalan dalam bentuk satu putaran (BM25 → LLM → guardrail), plus co-change query. Belum: ADR, metrik evaluasi (P@k, faithfulness, precision/recall regret).
+> Status: **M1 selesai** — ekstraksi Git, skema DB, noise filter, DAG/first-parent, rename tracking, watermark, Regret Detector. **M2 enrichment** (provenance: `enrich_model`, `enrich_prompt_version` per commit) dan **M3 RAG Q&A + validator sitasi** sudah jalan dalam bentuk satu putaran (BM25 → LLM → guardrail), plus co-change query. **Multi-user Tahap A** (dari PRD v1.0): workspace, repository, API key, scope retrieval per repo + snapshot SHA di jawaban; belum OAuth GitHub, belum PostgreSQL/pgvector. Belum: ADR, metrik evaluasi (P@k, faithfulness, precision/recall regret).
 
 ## Masalah
 
@@ -42,6 +42,21 @@ Hash yang boleh dikutip terbatas pada hash yang dikembalikan tool pada turn itu 
 Guardrail ini menjamin **hash valid**, bukan **klaim benar**. Faithfulness belum diukur.
 
 **Kandidat regret, bukan deteksi.** Regret Detector adalah heuristik terinspirasi SZZ (file-level, tanpa `git blame`, jendela 48 jam, threshold `MIN_TRIGGER_LINES=50`, `MIN_TRIGGER_FILES=3`), bukan implementasi SZZ dan bukan classifier terlatih. Sajikan sebagai kandidat dengan alasan tersimpan di kolom `reason`.
+
+### Multi-user (Tahap A)
+
+Tabel: `users`, `workspaces`, `workspace_members`, `repositories`, `repository_access`, `api_keys`. Setiap commit punya `repository_id`; API key (header `X-API-Key`, disimpan sebagai SHA-256) di-resolve ke user → daftar repo yang boleh diakses → semua query retrieval/stats/regrets/timeline/cochange difilter sebelum scoring. Empty scope = nol hasil (deny by default). `/ask` menerima `repository_id` (opsional bila user hanya punya satu repo) dan mengembalikan `snapshot: {repository_id, ref, commit_sha}`; `repository_id` di luar akses → 403.
+
+```bash
+# buat owner + workspace + repo + API key; commit tanpa repository_id ditautkan ke repo ini
+jejakgit access setup --db jejakgit.db --workspace "Demo" --owner-email owner@x \
+  --repo-name psf/requests --repo-url https://github.com/psf/requests --ref main
+# tambah anggota + akses repo tertentu + API key
+jejakgit access invite --db jejakgit.db --workspace-id ws_... --email dev@x --role developer \
+  --repo repo_...
+```
+
+Batas: role belum membedakan hak tulis (baru owner vs anggota + grant repo); belum ada endpoint create workspace/invite via HTTP, OAuth GitHub, atau conversation history; `jejakgit index` belum menerima `--repo-id` (commit baru ber-`repository_id` NULL tidak terlihat oleh retrieval sampai ditautkan).
 
 ## Stack
 
@@ -94,16 +109,17 @@ Catatan: endpoint gratis `text.pollinations.ai` bisa 400 (alias model dicabut). 
 ### Deploy (API + UI)
 
 ```bash
-docker compose up --build
-# API  : http://localhost:8000/docs
+docker build -t jejakgit:demo .
+docker compose up -d --no-build
+# API  : http://localhost:8000/docs  (butuh header X-API-Key)
 # UI   : http://localhost:8501
 # health: curl http://localhost:8000/health
 ```
 
-Compose memakai `jejakgit-work/jejakgit.db` sebagai volume read-only. Untuk DB lain:
+`docker compose up --build` bisa gagal di sebagian mesin Windows (`resolve: The system cannot find the path specified`); dua perintah di atas setara. UI membaca API key dari `.env` di root repo (`JEJAKGIT_API_KEY=...`, di-gitignore) atau diisi di sidebar. Compose memakai `jejakgit-work/jejakgit.db` sebagai volume read-only. Untuk DB lain:
 `JEJAKGIT_DB=/path/jejakgit.db` saat menjalankan API langsung.
 
-Endpoint API: `/health`, `/stats`, `/regrets`, `/timeline`, `/cochange?path=<file>`, `/ask` (POST).
+Endpoint API: `/health` (publik), sisanya wajib `X-API-Key`: `/stats`, `/regrets`, `/timeline`, `/cochange?path=<file>`, `/ask` (POST, opsional `repository_id`).
 
 Demo publik sementara tanpa akun: `cloudflared tunnel --url http://127.0.0.1:8501` (UI) atau `:8000` (API). URL berganti tiap restart.
 

@@ -10,19 +10,25 @@ import streamlit as st
 st.set_page_config(page_title="JejakGit", page_icon="🏺", layout="wide")
 
 API = st.sidebar.text_input("API base", os.environ.get("JEJAKGIT_API", "http://localhost:8000"))
+API_KEY = st.sidebar.text_input("API key", os.environ.get("JEJAKGIT_API_KEY", ""),
+                                type="password")
 st.sidebar.caption("Demo read-only. Jawaban dibatasi hash dari hasil retrieval.")
 st.sidebar.markdown("---")
 st.sidebar.markdown("**Alur:** BM25 → LLM → validator sitasi")
 
 
+def _headers():
+    return {"X-API-Key": API_KEY}
+
+
 def get(path: str, **params):
-    return httpx.get(f"{API}{path}", params=params or None,
+    return httpx.get(f"{API}{path}", params=params or None, headers=_headers(),
                      timeout=30).raise_for_status().json()
 
 
 def ask(question: str, k: int):
     return httpx.post(f"{API}/ask", json={"question": question, "k": k},
-                      timeout=300).raise_for_status().json()
+                      headers=_headers(), timeout=300).raise_for_status().json()
 
 
 st.title("🏺 JejakGit")
@@ -59,6 +65,10 @@ with tab_ask:
                 st.error(f"Gagal: {e}")
     for q, res in st.session_state.history:
         st.markdown(f"**Q:** {q}")
+        snap = res.get("snapshot")
+        if snap:
+            st.caption(f"Snapshot: {snap['repository_id']} @ {snap['ref']} · "
+                       f"{str(snap['commit_sha'])[:7]}")
         st.markdown(res["answer"])
         if res.get("degraded"):
             st.info("Jawaban ekstraktif: endpoint LLM tidak tersedia.")

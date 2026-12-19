@@ -4,7 +4,7 @@ from __future__ import annotations
 import sqlite3
 
 from ..ingestion.enricher import pollinations_transport
-from .retrieval import search_commits
+from .retrieval import repo_snapshot, search_commits
 from .validator import validate
 
 PROMPT = """Kamu arkeolog kode JejakGit. Jawab pertanyaan HANYA dari konteks commit di bawah.
@@ -33,11 +33,12 @@ def _context(hits: list[dict]) -> str:
 
 
 def answer_question(conn: sqlite3.Connection, question: str, k: int = 6,
-                    transport=None) -> dict:
-    hits = search_commits(conn, question, k)
+                    transport=None, repository_ids=(), repository_id: str | None = None) -> dict:
+    hits = search_commits(conn, question, k, repository_ids)
+    snapshot = repo_snapshot(conn, repository_id) if repository_id else None
     if not hits:
         return {"answer": "Tidak ditemukan bukti di indeks untuk pertanyaan ini.",
-                "citations": [], "invalid": [], "sources": []}
+                "citations": [], "invalid": [], "sources": [], "snapshot": snapshot}
     transport = transport or pollinations_transport()
     allowed = {h["hash"] for h in hits}
     try:
@@ -45,10 +46,12 @@ def answer_question(conn: sqlite3.Connection, question: str, k: int = 6,
     except Exception as e:  # free LLM endpoint down -> never fail the question
         checked = validate(_extractive(hits), allowed)
         checked["sources"] = hits
+        checked["snapshot"] = snapshot
         checked["degraded"] = str(e)[:200]
         return checked
     checked = validate(text.strip(), allowed)
     checked["sources"] = hits
+    checked["snapshot"] = snapshot
     return checked
 
 

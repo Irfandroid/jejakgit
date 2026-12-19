@@ -4,7 +4,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = "2"
+SCHEMA_VERSION = "3"
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -32,9 +32,54 @@ CREATE TABLE IF NOT EXISTS commits (
     potential_tradeoffs   TEXT,
     risk_score            INTEGER,
     enrich_model          TEXT,
-    enrich_prompt_version TEXT
+    enrich_prompt_version TEXT,
+    repository_id         TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_commits_epoch ON commits(epoch);
+
+-- Multi-user access (Tahap A): authorization boundary before retrieval.
+CREATE TABLE IF NOT EXISTS users (
+    id           TEXT PRIMARY KEY,
+    email        TEXT NOT NULL UNIQUE,
+    display_name TEXT
+);
+
+CREATE TABLE IF NOT EXISTS workspaces (
+    id            TEXT PRIMARY KEY,
+    name          TEXT NOT NULL,
+    owner_user_id TEXT NOT NULL REFERENCES users(id),
+    created_at    TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS workspace_members (
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+    user_id      TEXT NOT NULL REFERENCES users(id),
+    role         TEXT NOT NULL DEFAULT 'developer',
+    PRIMARY KEY (workspace_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS repositories (
+    id           TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+    provider     TEXT NOT NULL DEFAULT 'github',
+    name         TEXT NOT NULL,
+    url          TEXT,
+    ref_name     TEXT NOT NULL DEFAULT 'main',
+    created_at   TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS repository_access (
+    repository_id TEXT NOT NULL REFERENCES repositories(id),
+    user_id       TEXT NOT NULL REFERENCES users(id),
+    permission    TEXT NOT NULL DEFAULT 'read',
+    PRIMARY KEY (repository_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS api_keys (
+    key_hash   TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS commit_parents (
     commit_hash TEXT NOT NULL,
@@ -73,11 +118,13 @@ CREATE TABLE IF NOT EXISTS regrets (
 
 
 def _migrate(conn: sqlite3.Connection) -> None:
-    """Add columns introduced after a DB was created (schema v1 -> v2)."""
+    """Add columns introduced after a DB was created (schema v1/v2 -> v3)."""
     have = {r["name"] for r in conn.execute("PRAGMA table_info(commits)")}
-    for col in ("enrich_model", "enrich_prompt_version"):
+    for col in ("enrich_model", "enrich_prompt_version", "repository_id"):
         if col not in have:
             conn.execute(f"ALTER TABLE commits ADD COLUMN {col} TEXT")
+    # after ALTER: old DBs had no repository_id when SCHEMA ran
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_commits_repo ON commits(repository_id)")
 
 
 def connect(db_path: str | Path) -> sqlite3.Connection:
